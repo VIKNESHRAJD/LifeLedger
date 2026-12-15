@@ -12,6 +12,7 @@ import 'backup_crypto.dart';
 import 'organiser_page.dart';
 import 'app_security.dart';
 import 'vault_page.dart';
+import 'drive_page.dart';
 
 const ink = Color(0xFF202D3A),
     paper = Color(0xFFF6F2E9),
@@ -841,13 +842,15 @@ class _LedgerShellState extends State<LedgerShell> {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.lock_outline),
       title: const Text('Secure document vault'),
-      subtitle: const Text('Encrypted certificates, receipts and expiry dates'),
+      subtitle: const Text('Encrypted documents, receipt scanner and history'),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy
           ? null
-          : () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute<void>(builder: (_) => const VaultPage())),
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => VaultPage(store: widget.store),
+              ),
+            ),
     ),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
@@ -874,7 +877,23 @@ class _LedgerShellState extends State<LedgerShell> {
         onTap: busy ? null : widget.onLockNow,
       ),
     const Divider(),
-    const SectionLabel('Files & Google Drive', 'Manual, user-controlled'),
+    const SectionLabel('Files & Google Drive', 'Private backup and recovery'),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.cloud_outlined),
+      title: const Text('Google Drive backup centre'),
+      subtitle: const Text(
+        'Encrypted history, recovery and foreground schedules',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: busy
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => DrivePage(store: widget.store),
+              ),
+            ),
+    ),
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.table_chart_outlined),
@@ -902,10 +921,10 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V1.4.0 • Secure Vault'),
+    const Text('V1.6.0 • Receipt Intelligence'),
     const SizedBox(height: 8),
     const Text(
-      'Vault contents and backups are password-encrypted. The financial and organiser database and Excel exports are not app-encrypted. Back up the vault separately. No automatic cloud sync.',
+      'Vault contents and backups are password-encrypted. The financial and organiser database and Excel exports are not app-encrypted. Back up the vault separately. Drive backup schedules run only in an active Backup Centre session; no live sync.',
     ),
   ];
 }

@@ -127,6 +127,7 @@ Uint8List buildWorkbook(
     'Type',
     'Amount (INR)',
     'Account',
+    'Receipt reference',
   ]);
   tx.setColumnWidth(1, 38);
   for (var i = 0; i < entries.length; i++) {
@@ -142,6 +143,7 @@ Uint8List buildWorkbook(
             ? e.accountId
             : snapshot.accounts.firstWhere((a) => a.id == e.accountId).name,
       ),
+      TextCellValue(e.receiptRef ?? ''),
     ], fill: e.income ? teal : coral);
   }
   header(months, 0, ['Month', 'Income (INR)', 'Expense (INR)', 'Net (INR)']);

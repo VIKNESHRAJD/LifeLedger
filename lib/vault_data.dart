@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'backup_crypto.dart';
+import 'receipt_model.dart';
 
 const vaultFileLimit = 4 * 1024 * 1024;
 const vaultTotalLimit = 8 * 1024 * 1024;
@@ -21,12 +22,14 @@ const vaultCategories = [
 class VaultItem {
   final String id, name, category, expiry;
   final Uint8List bytes;
+  final ReceiptDetails? receipt;
   const VaultItem({
     required this.id,
     required this.name,
     required this.category,
     required this.expiry,
     required this.bytes,
+    this.receipt,
   });
   Map<String, Object> toMap() => {
     'id': id,
@@ -34,6 +37,7 @@ class VaultItem {
     'category': category,
     'expiry': expiry,
     'bytes': base64Encode(bytes),
+    if (receipt != null) 'receipt': receipt!.toMap(),
   };
   factory VaultItem.fromMap(Map raw) {
     final id = raw['id'],
@@ -72,6 +76,13 @@ class VaultItem {
       category: category,
       expiry: expiry,
       bytes: bytes,
+      receipt: raw['receipt'] == null
+          ? null
+          : ReceiptDetails.fromMap(
+              raw['receipt'] is Map
+                  ? raw['receipt'] as Map
+                  : (throw const FormatException('Invalid receipt metadata')),
+            ),
     );
   }
   String get mime {

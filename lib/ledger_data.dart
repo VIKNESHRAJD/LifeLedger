@@ -25,6 +25,7 @@ const incomeCategories = ['Salary', 'Freelance', 'Gift', 'Other'];
 class Entry {
   final int? id;
   final String title, category, date, accountId;
+  final String? receiptRef;
   final int paise;
   final bool income;
   const Entry({
@@ -35,6 +36,7 @@ class Entry {
     required this.paise,
     required this.income,
     this.accountId = defaultAccount,
+    this.receiptRef,
   });
   Map<String, Object?> toMap({bool includeId = true}) => {
     if (includeId && id != null) 'id': id,
@@ -44,6 +46,7 @@ class Entry {
     'paise': paise,
     'income': income ? 1 : 0,
     'account_id': accountId,
+    if (receiptRef != null) 'receipt_ref': receiptRef,
   };
   factory Entry.fromMap(Map<String, Object?> m) => Entry(
     id: m['id'] as int?,
@@ -53,7 +56,18 @@ class Entry {
     paise: checkedInt(m['paise'], min: 1),
     income: checkedInt(m['income'], max: 1) == 1,
     accountId: checkedText(m['account_id'] ?? defaultAccount, 80),
+    receiptRef: checkedReceiptRef(m['receipt_ref']),
   );
+}
+
+String? checkedReceiptRef(Object? raw) {
+  if (raw == null) {
+    return null;
+  }
+  if (raw is! String || !RegExp(r'^[a-f0-9]{32}$').hasMatch(raw)) {
+    throw const FormatException('Invalid receipt reference');
+  }
+  return raw;
 }
 
 String dateKey(DateTime d) =>
@@ -185,6 +199,13 @@ class LedgerSnapshot {
     }
 
     final entries = list('entries', (e) => Entry.fromMap(e..remove('id')));
+    final receiptRefs = entries
+        .map((e) => e.receiptRef)
+        .whereType<String>()
+        .toList();
+    if (receiptRefs.toSet().length != receiptRefs.length) {
+      throw const FormatException('Duplicate receipt references');
+    }
     if (m['version'] == 1) {
       return LedgerSnapshot(
         entries: entries
@@ -291,10 +312,17 @@ class LedgerStore extends ChangeNotifier {
     );
   }
 
+  static Future<void> createV4(Database db) async {
+    await db.execute('ALTER TABLE entries ADD COLUMN receipt_ref TEXT');
+    await db.execute(
+      'CREATE UNIQUE INDEX entry_receipt_ref ON entries(receipt_ref) WHERE receipt_ref IS NOT NULL',
+    );
+  }
+
   Future<void> open() async {
     _db ??= await openDatabase(
       p.join(await getDatabasesPath(), 'lifeledger_v1.db'),
-      version: 3,
+      version: 4,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys=ON'),
       onCreate: (db, v) async {
         await createV2(db);
@@ -303,6 +331,7 @@ class LedgerStore extends ChangeNotifier {
           "CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,date TEXT NOT NULL,paise INTEGER NOT NULL CHECK(paise>0),income INTEGER NOT NULL CHECK(income IN(0,1)),account_id TEXT NOT NULL DEFAULT 'legacy' REFERENCES accounts(id))",
         );
         await db.execute('CREATE INDEX entry_date ON entries(date)');
+        await createV4(db);
         await db.execute(
           'CREATE TABLE preferences(key TEXT PRIMARY KEY,value TEXT NOT NULL)',
         );
@@ -316,6 +345,9 @@ class LedgerStore extends ChangeNotifier {
         }
         if (old < 3) {
           await createV3(db);
+        }
+        if (old < 4) {
+          await createV4(db);
         }
       },
     );
@@ -384,6 +416,13 @@ class LedgerStore extends ChangeNotifier {
   }
 
   Future<void> save(Entry e) async {
+    if (e.income &&
+        e.id != null &&
+        entries.any(
+          (existing) => existing.id == e.id && existing.receiptRef != null,
+        )) {
+      throw const FormatException('A linked receipt must remain an expense');
+    }
     Entry.fromMap(e.toMap());
     requireAccount(e.accountId);
     if (e.id == null) {
@@ -399,6 +438,38 @@ class LedgerStore extends ChangeNotifier {
     await reload();
   }
 
+  Future<void> linkReceipt(Entry entry) async {
+    final ref = checkedReceiptRef(entry.receiptRef);
+    if (ref == null || entry.income) {
+      throw const FormatException('Invalid receipt expense');
+    }
+    Entry.fromMap(entry.toMap());
+    requireAccount(entry.accountId);
+    await _db!.transaction((t) async {
+      if ((await t.query(
+        'entries',
+        where: 'receipt_ref = ?',
+        whereArgs: [ref],
+      )).isNotEmpty) {
+        throw const FormatException('Receipt already linked');
+      }
+      if (entry.id == null) {
+        await t.insert('entries', entry.toMap(includeId: false));
+      } else {
+        final changed = await t.update(
+          'entries',
+          {'receipt_ref': ref},
+          where: 'id = ? AND receipt_ref IS NULL AND income = 0 AND date = ? AND paise = ?',
+          whereArgs: [entry.id, entry.date, entry.paise],
+        );
+        if (changed != 1) {
+          throw const FormatException('Expense changed or already linked');
+        }
+      }
+    });
+    await reload();
+  }
+
   Future<void> remove(int id) async {
     await _db!.delete('entries', where: 'id = ?', whereArgs: [id]);
     await reload();
@@ -411,6 +482,28 @@ class LedgerStore extends ChangeNotifier {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     dark = v;
     notifyListeners();
+  }
+
+  Future<int> readDriveInterval() async {
+    final rows = await _db!.query(
+      'preferences',
+      where: 'key = ?',
+      whereArgs: ['driveInterval'],
+    );
+    final days = rows.isEmpty
+        ? 0
+        : int.tryParse(rows.first['value'] as String) ?? 0;
+    return [0, 1, 7].contains(days) ? days : 0;
+  }
+
+  Future<void> setDriveInterval(int days) async {
+    if (![0, 1, 7].contains(days)) {
+      throw const FormatException('Invalid backup interval');
+    }
+    await _db!.insert('preferences', {
+      'key': 'driveInterval',
+      'value': '$days',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<void> setAppLock(bool value) async {

@@ -4,12 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'app_security.dart';
-import 'ledger_data.dart' show newId, dateKey;
+import 'ledger_data.dart';
 import 'ledger_export.dart';
 import 'vault_data.dart';
 
+import 'package:image_picker/image_picker.dart';
+
+import 'receipt_model.dart';
+import 'receipt_scan.dart';
+
 class VaultPage extends StatefulWidget {
-  const VaultPage({super.key});
+  final LedgerStore? store;
+  const VaultPage({super.key, this.store});
   @override
   State<VaultPage> createState() => _VaultPageState();
 }
@@ -61,6 +67,7 @@ class _VaultPageState extends State<VaultPage> with WidgetsBindingObserver {
       password = null;
       items = [];
       session++;
+      receiptSearch = '';
     });
   }
 
@@ -232,7 +239,7 @@ class _VaultPageState extends State<VaultPage> with WidgetsBindingObserver {
   Future<void> remove(VaultItem item) async => run((token) async {
     if (await confirm(
           'Delete encrypted copy?',
-          'This removes the document from this vault. Existing exports and backups are unchanged.',
+          'This removes the document from this vault. Existing exports and backups are unchanged. A linked expense remains in the ledger with its receipt reference.',
         ) &&
         active(token)) {
       await persist(items.where((e) => e.id != item.id).toList(), token);
@@ -299,6 +306,162 @@ class _VaultPageState extends State<VaultPage> with WidgetsBindingObserver {
       notice('Vault restored. Unlock with the archive passphrase.');
     }
   });
+  String receiptSearch = '';
+  Future<void> scan(ImageSource? source) async => run((token) async {
+    final scanned = await scanImage(source);
+    if (scanned == null || !active(token)) {
+      return;
+    }
+    final hash = await receiptHash(scanned.bytes);
+    for (final item in items.where((e) => e.receipt != null)) {
+      if (await receiptHash(item.bytes) == hash) {
+        if (active(token)) {
+          notice('This exact receipt image is already in your vault.');
+        }
+        return;
+      }
+    }
+    if (!mounted || !active(token)) {
+      return;
+    }
+    final details = await Navigator.of(context).push<ReceiptDetails>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ReceiptReview(scan: scanned, custom: widget.store?.custom ?? []),
+      ),
+    );
+    if (details == null || !active(token)) {
+      return;
+    }
+    if (items.any(
+      (e) => e.receipt != null && possibleReceiptDuplicate(e.receipt!, details),
+    )) {
+      if (!await confirm(
+            'Possible duplicate receipt',
+            'A receipt with the same merchant and invoice number or date and amount already exists. Save a separate copy anyway?',
+          ) ||
+          !active(token)) {
+        return;
+      }
+    }
+    final item = VaultItem(
+      id: newId(),
+      name:
+          'receipt-${dateKey(DateTime.now())}-${newId().substring(0, 8)}.${scanned.extension}',
+      category: 'Receipt',
+      expiry: '',
+      bytes: scanned.bytes,
+      receipt: details,
+    );
+    await persist([...items, item], token);
+    if (active(token)) {
+      notice('Encrypted receipt saved. Link it to your ledger when ready.');
+    }
+  });
+  Future<void> link(VaultItem item) async => run((token) async {
+    final store = widget.store;
+    if (store == null) {
+      return;
+    }
+    if (store.entries.any((e) => e.receiptRef == item.id)) {
+      notice('Receipt already linked');
+      return;
+    }
+    final expense = await chooseReceiptExpense(context, store, item);
+    if (expense == null || !active(token)) {
+      return;
+    }
+    await store.linkReceipt(expense);
+    if (active(token)) {
+      setState(() {});
+      notice('Receipt linked to ledger.');
+    }
+  });
+  List<Widget> receiptPanel() => [
+    const SizedBox(height: 16),
+    const Text(
+      'Receipt intelligence',
+      style: TextStyle(fontSize: 23, fontWeight: FontWeight.w700),
+    ),
+    const Text('Scan on device. Check the total. Save privately.'),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.icon(
+          onPressed: busy ? null : () => scan(ImageSource.camera),
+          icon: const Icon(Icons.camera_alt_outlined),
+          label: const Text('Camera'),
+        ),
+        OutlinedButton.icon(
+          onPressed: busy ? null : () => scan(ImageSource.gallery),
+          icon: const Icon(Icons.image_outlined),
+          label: const Text('Gallery'),
+        ),
+        TextButton(
+          onPressed: busy ? null : () => scan(null),
+          child: const Text('Recover interrupted capture'),
+        ),
+      ],
+    ),
+    TextField(
+      decoration: const InputDecoration(
+        labelText: 'Search receipts',
+        prefixIcon: Icon(Icons.search),
+      ),
+      onChanged: (v) => setState(() => receiptSearch = v.toLowerCase()),
+    ),
+    for (final item in items.where(
+      (e) =>
+          e.receipt != null &&
+          '${e.receipt!.merchant} ${e.receipt!.date} ${e.receipt!.category} ${e.receipt!.number}'
+              .toLowerCase()
+              .contains(receiptSearch),
+    ))
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.receipt_long),
+        title: Text(item.receipt!.merchant),
+        subtitle: Text(
+          '${item.receipt!.date} • ₹${(item.receipt!.paise / 100).toStringAsFixed(2)} • ${item.receipt!.category}',
+        ),
+        trailing:
+            widget.store?.entries.any((e) => e.receiptRef == item.id) == true
+            ? const Icon(Icons.link)
+            : TextButton(
+                onPressed: busy || widget.store == null
+                    ? null
+                    : () => link(item),
+                child: const Text('Link'),
+              ),
+        onTap: busy
+            ? null
+            : () => showDialog<void>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: Text(item.receipt!.merchant),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Image.memory(item.bytes),
+                        Text(
+                          '${item.receipt!.date} • ${item.receipt!.number} • ${item.receipt!.payment}',
+                        ),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    const Divider(),
+  ];
   String documentSubtitle(VaultItem item, String today) {
     final basic = '${item.category} • ${(item.bytes.length / 1024).ceil()} KB';
     if (item.expiry.isEmpty) {
@@ -434,6 +597,7 @@ class _VaultPageState extends State<VaultPage> with WidgetsBindingObserver {
                   icon: const Icon(Icons.add),
                   label: const Text('Import document'),
                 ),
+                ...receiptPanel(),
                 const SizedBox(height: 8),
                 if (items.isEmpty)
                   const Padding(
