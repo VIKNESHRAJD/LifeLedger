@@ -1,0 +1,74 @@
+package com.vikneshraj.vikneshrajd
+
+import android.app.Activity
+import android.content.Intent
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    private var pending: MethodChannel.Result? = null
+    private var payload: ByteArray? = null
+    private val saveCode = 4211
+    private val openCode = 4212
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/documents").setMethodCallHandler { call, result ->
+            if (pending != null) { result.error("BUSY", "A file dialog is already open", null); return@setMethodCallHandler }
+            try {
+                when (call.method) {
+                    "save" -> {
+                        val bytes = call.argument<ByteArray>("bytes") ?: error("Missing bytes")
+                        val name = call.argument<String>("name") ?: error("Missing name")
+                        val mime = call.argument<String>("mime") ?: "application/octet-stream"
+                        pending = result; payload = bytes
+                        startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE); type = mime; putExtra(Intent.EXTRA_TITLE, name)
+                        }, saveCode)
+                    }
+                    "open" -> {
+                        pending = result
+                        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
+                        }, openCode)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) { pending = null; payload = null; result.error("PICKER", e.message, null) }
+        }
+    }
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != saveCode && requestCode != openCode) return
+        val reply = pending ?: return
+        val bytes = payload
+        if (resultCode != Activity.RESULT_OK || data?.data == null) {
+            pending = null; payload = null
+            reply.success(if (requestCode == saveCode) false else null); return
+        }
+        val uri = data.data!!
+        Thread {
+            try {
+                val answer: Any = if (requestCode == saveCode) {
+                    val content = bytes ?: error("No file content")
+                    contentResolver.openOutputStream(uri, "wt")?.use { it.write(content) } ?: error("Unable to write file")
+                    true
+                } else {
+                    contentResolver.openInputStream(uri)?.use { stream ->
+                        val out = java.io.ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var count: Int
+                        while (stream.read(buffer).also { count = it } != -1) {
+                            if (out.size() + count > 20 * 1024 * 1024) error("Backup exceeds 20 MB")
+                            out.write(buffer, 0, count)
+                        }
+                        out.toByteArray()
+                    } ?: error("Unable to read file")
+                }
+                runOnUiThread { pending = null; payload = null; reply.success(answer) }
+            } catch (e: Exception) {
+                runOnUiThread { pending = null; payload = null; reply.error("FILE", e.message, null) }
+            }
+        }.start()
+    }
+}
