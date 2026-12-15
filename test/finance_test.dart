@@ -113,11 +113,11 @@ void main() {
     );
     expect(
       book['Accounts'].cell(CellIndex.indexByString('D3')).value,
-      anyOf(IntCellValue(14000), DoubleCellValue(14000.0)),
+      anyOf(const IntCellValue(14000), const DoubleCellValue(14000.0)),
     );
     expect(
       book['Transfers'].cell(CellIndex.indexByString('D2')).value,
-      anyOf(IntCellValue(1000), DoubleCellValue(1000.0)),
+      anyOf(const IntCellValue(1000), const DoubleCellValue(1000.0)),
     );
   });
   test('Encrypted backup round-trips; rejects incorrect password', () async {

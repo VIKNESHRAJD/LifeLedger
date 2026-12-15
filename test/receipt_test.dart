@@ -97,7 +97,7 @@ void main() {
   test(
     'Ledger backup preserves receipt references without transaction IDs',
     () {
-      final snapshot = LedgerSnapshot(
+      final snapshot = const LedgerSnapshot(
         entries: [entry],
         accounts: [legacyAccount],
       );
@@ -106,7 +106,7 @@ void main() {
       expect(
         () => LedgerSnapshot.decode(
           jsonEncode(
-            LedgerSnapshot(
+            const LedgerSnapshot(
               entries: [entry, entry],
               accounts: [legacyAccount],
             ).toMap(),

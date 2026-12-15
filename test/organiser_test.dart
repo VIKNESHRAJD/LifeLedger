@@ -108,7 +108,7 @@ void main() {
     expect(book.tables.keys, containsAll(['Overview', 'Planner', 'Habit log']));
     expect(
       book['Planner'].cell(CellIndex.indexByString('E2')).value,
-      anyOf(IntCellValue(799), DoubleCellValue(799.0)),
+      anyOf(const IntCellValue(799), const DoubleCellValue(799.0)),
     );
     expect(
       book['Habit log'].cell(CellIndex.indexByString('B2')).value,

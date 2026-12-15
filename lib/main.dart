@@ -14,6 +14,7 @@ import 'app_security.dart';
 import 'receipt_page.dart';
 import 'drive_page.dart';
 import 'predictive_page.dart';
+import 'personalisation_page.dart';
 import 'assistant_page.dart';
 
 const ink = Color(0xFF202D3A),
@@ -160,10 +161,12 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
   ThemeData theme(bool dark) {
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: const Color(0xFF526B5A),
+          seedColor: paletteSeed(widget.store.personalisation.palette),
           brightness: dark ? Brightness.dark : Brightness.light,
         ).copyWith(
-          primary: dark ? mint : ink,
+          primary: widget.store.personalisation.palette == 'field'
+              ? (dark ? mint : ink)
+              : null,
           surface: dark ? const Color(0xFF1C242A) : paper,
         );
     return ThemeData(
@@ -181,7 +184,9 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
-        indicatorColor: dark ? Colors.white12 : mint,
+        indicatorColor: widget.store.personalisation.palette == 'field'
+            ? (dark ? Colors.white12 : mint)
+            : scheme.secondaryContainer,
       ),
     );
   }
@@ -193,9 +198,26 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
     theme: theme(false),
     darkTheme: theme(true),
     themeMode: widget.store.dark ? ThemeMode.dark : ThemeMode.light,
-    builder: (context, child) => ready && locked
-        ? LockedLedger(unlock: unlock, busy: authBusy, error: authError)
-        : child!,
+    builder: (context, child) {
+      final p = widget.store.personalisation;
+      final media = MediaQuery.of(context);
+      final content = ready && locked
+          ? LockedLedger(unlock: unlock, busy: authBusy, error: authError)
+          : child!;
+      return PersonalisationScope(
+        preferences: p,
+        child: MediaQuery(
+          data: p.textScale == 1
+              ? media
+              : media.copyWith(
+                  textScaler: TextScaler.linear(
+                    media.textScaler.scale(14) / 14 * p.textScale,
+                  ),
+                ),
+          child: content,
+        ),
+      );
+    },
     home: AnimatedSwitcher(
       duration: const Duration(milliseconds: 250),
       child: ready
@@ -424,7 +446,7 @@ class _LedgerShellState extends State<LedgerShell> {
     final mode = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Excel report'),
+        title: Text(tr(context, 'Excel report')),
         content: const Text(
           'Excel files are unencrypted. Select a transaction period. Account balances and savings goals are always current all-time snapshots.',
         ),
@@ -557,7 +579,7 @@ class _LedgerShellState extends State<LedgerShell> {
       'Insights',
       'Plan',
       'Data & settings',
-    ];
+    ].map((v) => tr(context, v)).toList();
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.surface,
@@ -627,9 +649,9 @@ class _LedgerShellState extends State<LedgerShell> {
                       textColor: ink,
                       iconColor: ink,
                       leading: const Icon(Icons.lightbulb_outline),
-                      title: const Text(
-                        'Life / Assistant',
-                        style: TextStyle(fontWeight: FontWeight.w700),
+                      title: Text(
+                        tr(context, 'Life / Assistant'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: const Text(
                         'Daily briefing, questions and quick expense entry',
@@ -665,33 +687,33 @@ class _LedgerShellState extends State<LedgerShell> {
               backgroundColor: mint,
               foregroundColor: ink,
               icon: const Icon(Icons.add),
-              label: const Text('Add entry'),
+              label: Text(tr(context, 'Add entry')),
             )
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.space_dashboard_outlined),
-            selectedIcon: Icon(Icons.space_dashboard),
-            label: 'Home',
+            icon: const Icon(Icons.space_dashboard_outlined),
+            selectedIcon: const Icon(Icons.space_dashboard),
+            label: tr(context, 'Home'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            label: 'Ledger',
+            icon: const Icon(Icons.receipt_long_outlined),
+            label: tr(context, 'Ledger'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.bar_chart_rounded),
-            label: 'Insights',
+            icon: const Icon(Icons.bar_chart_rounded),
+            label: tr(context, 'Insights'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            label: 'Plan',
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            label: tr(context, 'Plan'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.folder_open_outlined),
-            label: 'Data',
+            icon: const Icon(Icons.folder_open_outlined),
+            label: tr(context, 'Data'),
           ),
         ],
       ),
@@ -709,7 +731,7 @@ class _LedgerShellState extends State<LedgerShell> {
   Widget receiptLink() => ListTile(
     contentPadding: EdgeInsets.zero,
     leading: const Icon(Icons.receipt_long_outlined),
-    title: const Text('Receipts / Scan & history'),
+    title: Text(tr(context, 'Receipts / Scan & history')),
     subtitle: const Text('Camera, gallery and local receipt collection'),
     trailing: const Icon(Icons.chevron_right),
     onTap: busy
@@ -739,9 +761,9 @@ class _LedgerShellState extends State<LedgerShell> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Life / Organiser',
-                    style: TextStyle(
+                  Text(
+                    tr(context, 'Life / Organiser'),
+                    style: const TextStyle(
                       color: ink,
                       fontWeight: FontWeight.w700,
                       fontSize: 17,
@@ -760,9 +782,57 @@ class _LedgerShellState extends State<LedgerShell> {
       ),
     ),
   );
+  Widget reminderCard() {
+    final now = DateTime.now();
+    final today = dateKey(now);
+    final limit = dateKey(DateTime(now.year, now.month, now.day + 7));
+    final items = widget.store.organiser.where((i) => i.dueBy(limit)).toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    final due = items.where((i) => i.dueBy(today)).length;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              tr(context, 'Reminders'),
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
+            ),
+            Text(
+              '${tr(context, 'Due or overdue')}: $due · ${tr(context, 'Next 7 days')}: ${items.length - due}',
+            ),
+            if (items.isEmpty) Text(tr(context, 'Nothing due soon.')),
+            for (final item in items.take(3))
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(item.title),
+                subtitle: Text(
+                  '${tr(context, item.kind)} · ${displayDate(context, item.date)}',
+                ),
+              ),
+            TextButton(
+              onPressed: busy ? null : openOrganiser,
+              child: Text(tr(context, 'Open organiser')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   List<Widget> home() {
     final t = Totals.of(rows);
     return [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Text(
+          widget.store.personalisation.greeting(DateTime.now()),
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+        ),
+      ),
+      if (widget.store.personalisation.showReminders) reminderCard(),
       SummaryPanel(totals: t),
       const SizedBox(height: 18),
       organiserLink(),
@@ -776,9 +846,9 @@ class _LedgerShellState extends State<LedgerShell> {
           textColor: ink,
           iconColor: ink,
           leading: const Icon(Icons.show_chart),
-          title: const Text(
-            'Life / Outlook',
-            style: TextStyle(fontWeight: FontWeight.w700),
+          title: Text(
+            tr(context, 'Life / Outlook'),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: const Text(
             'Forecasts, spending trends and savings scenarios',
@@ -794,32 +864,36 @@ class _LedgerShellState extends State<LedgerShell> {
         ),
       ),
 
-      const SectionLabel('Spending mix', 'Selected month'),
-      CategoryMix(rows: rows),
+      if (widget.store.personalisation.showMix) ...[
+        const SectionLabel('Spending mix', 'Selected month'),
+        CategoryMix(rows: rows),
+      ],
       const SizedBox(height: 22),
-      Row(
-        children: [
-          const Expanded(
-            child: SectionLabel('Recent entries', 'Selected month'),
-          ),
-          TextButton(
-            onPressed: () => setState(() => tab = 1),
-            child: const Text('See all'),
-          ),
-        ],
-      ),
-      if (rows.isEmpty)
-        EmptyLedger(onAdd: () => edit())
-      else
-        ...rows
-            .take(5)
-            .map(
-              (e) => EntryTile(
-                entry: e,
-                onEdit: () => edit(e),
-                onDelete: () => delete(e),
-              ),
+      if (widget.store.personalisation.showRecent) ...[
+        Row(
+          children: [
+            const Expanded(
+              child: SectionLabel('Recent entries', 'Selected month'),
             ),
+            TextButton(
+              onPressed: () => setState(() => tab = 1),
+              child: Text(tr(context, 'See all')),
+            ),
+          ],
+        ),
+        if (rows.isEmpty)
+          EmptyLedger(onAdd: () => edit())
+        else
+          ...rows
+              .take(5)
+              .map(
+                (e) => EntryTile(
+                  entry: e,
+                  onEdit: () => edit(e),
+                  onDelete: () => delete(e),
+                ),
+              ),
+      ],
     ];
   }
 
@@ -837,9 +911,9 @@ class _LedgerShellState extends State<LedgerShell> {
       TextFormField(
         initialValue: query,
         onChanged: (s) => setState(() => query = s),
-        decoration: const InputDecoration(
-          prefixIcon: Icon(Icons.search),
-          hintText: 'Find an entry',
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: tr(context, 'Find an entry'),
         ),
       ),
       const SizedBox(height: 12),
@@ -848,7 +922,7 @@ class _LedgerShellState extends State<LedgerShell> {
         children: ['All', 'Expense', 'Income']
             .map(
               (s) => ChoiceChip(
-                label: Text(s),
+                label: Text(tr(context, s)),
                 selected: filter == s,
                 onSelected: (_) => setState(() => filter = s),
               ),
@@ -893,19 +967,37 @@ class _LedgerShellState extends State<LedgerShell> {
       OutlinedButton.icon(
         onPressed: busy ? null : export,
         icon: const Icon(Icons.download_outlined),
-        label: const Text('Export Excel report'),
+        label: Text(tr(context, 'Export Excel report')),
       ),
     ];
   }
 
   List<Widget> settings() => [
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.tune),
+      title: Text(tr(context, 'Personalisation')),
+      subtitle: Text(tr(context, 'Make LifeLedger yours.')),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: busy
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => PersonalisationPage(
+                  initial: widget.store.personalisation,
+                  onSave: widget.store.savePersonalisation,
+                ),
+              ),
+            ),
+    ),
+    const Divider(),
     const Text(
       'Your records stay in the app on this device unless you choose to export or back them up.',
     ),
     const SizedBox(height: 18),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const Text('Dark appearance'),
+      title: Text(tr(context, 'Dark appearance')),
       value: widget.store.dark,
       onChanged: busy ? null : (v) => guarded(() => widget.store.setDark(v)),
     ),
@@ -914,7 +1006,7 @@ class _LedgerShellState extends State<LedgerShell> {
     receiptLink(),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      title: const Text('Device authentication'),
+      title: Text(tr(context, 'Device authentication')),
       subtitle: const Text(
         'Fingerprint or Android PIN; locks on launch and after 1 minute away',
       ),
@@ -941,7 +1033,7 @@ class _LedgerShellState extends State<LedgerShell> {
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.cloud_outlined),
-      title: const Text('Google Drive backup centre'),
+      title: Text(tr(context, 'Google Drive backup centre')),
       subtitle: const Text(
         'Encrypted history, recovery and foreground schedules',
       ),
@@ -957,7 +1049,7 @@ class _LedgerShellState extends State<LedgerShell> {
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.table_chart_outlined),
-      title: const Text('Excel report'),
+      title: Text(tr(context, 'Excel report')),
       subtitle: const Text('Dashboard, transactions and summaries'),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy ? null : export,
@@ -965,7 +1057,7 @@ class _LedgerShellState extends State<LedgerShell> {
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.cloud_upload_outlined),
-      title: const Text('Encrypted backup'),
+      title: Text(tr(context, 'Encrypted backup')),
       subtitle: const Text('Save to Google Drive or device storage'),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy ? null : backup,
@@ -973,7 +1065,7 @@ class _LedgerShellState extends State<LedgerShell> {
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.settings_backup_restore),
-      title: const Text('Restore a backup'),
+      title: Text(tr(context, 'Restore a backup')),
       subtitle: const Text(
         'Replaces financial and organiser records only (not receipt images)',
       ),
@@ -981,7 +1073,7 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V1.8.0 • Predictive Analytics'),
+    const Text('V1.9.0 • Personalisation'),
     const SizedBox(height: 8),
     const Text(
       'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',
@@ -1027,7 +1119,7 @@ class SectionLabel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          title,
+          tr(context, title),
           style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.w700,
@@ -1035,7 +1127,7 @@ class SectionLabel extends StatelessWidget {
           ),
         ),
         Text(
-          sub,
+          tr(context, sub),
           style: TextStyle(
             fontSize: 12,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -1061,9 +1153,13 @@ class SummaryPanel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'NET CASH FLOW / MONTH',
-                style: TextStyle(color: mint, fontSize: 11, letterSpacing: 1.8),
+              Text(
+                tr(context, 'NET CASH FLOW / MONTH'),
+                style: const TextStyle(
+                  color: mint,
+                  fontSize: 11,
+                  letterSpacing: 1.8,
+                ),
               ),
               const SizedBox(height: 12),
               FittedBox(
@@ -1080,9 +1176,9 @@ class SummaryPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 9),
-              const Text(
-                'Recorded income minus expenses',
-                style: TextStyle(color: paper, fontSize: 12),
+              Text(
+                tr(context, 'Recorded income minus expenses'),
+                style: const TextStyle(color: paper, fontSize: 12),
               ),
             ],
           ),
@@ -1122,7 +1218,10 @@ class _Metric extends StatelessWidget {
       children: [
         Icon(icon, color: ink, size: 18),
         const SizedBox(height: 5),
-        Text(label, style: const TextStyle(color: ink, fontSize: 12)),
+        Text(
+          tr(context, label),
+          style: const TextStyle(color: ink, fontSize: 12),
+        ),
         const SizedBox(height: 4),
         FittedBox(
           fit: BoxFit.scaleDown,
@@ -1185,7 +1284,7 @@ class CategoryMix extends StatelessWidget {
                   color: chartColors[i % chartColors.length],
                 ),
                 const SizedBox(width: 9),
-                Expanded(child: Text(items[i].key)),
+                Expanded(child: Text(tr(context, items[i].key))),
                 Text('${(items[i].value / total * 100).round()}%'),
                 const SizedBox(width: 12),
                 Flexible(
@@ -1318,7 +1417,9 @@ class EntryTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
-        subtitle: Text('${entry.category} · ${shortDate(entry.date)}'),
+        subtitle: Text(
+          '${tr(context, entry.category)} · ${displayDate(context, entry.date)}',
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1405,7 +1506,10 @@ class _EntryEditorState extends State<EntryEditor> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                widget.existing == null ? 'New entry' : 'Edit entry',
+                tr(
+                  context,
+                  widget.existing == null ? 'New entry' : 'Edit entry',
+                ),
                 style: const TextStyle(
                   fontSize: 27,
                   fontWeight: FontWeight.w700,
@@ -1413,9 +1517,15 @@ class _EntryEditorState extends State<EntryEditor> {
               ),
               const SizedBox(height: 16),
               SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Expense')),
-                  ButtonSegment(value: true, label: Text('Income')),
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    label: Text(tr(context, 'Expense')),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(tr(context, 'Income')),
+                  ),
                 ],
                 selected: {income},
                 onSelectionChanged: (v) => setState(() {
@@ -1433,9 +1543,9 @@ class _EntryEditorState extends State<EntryEditor> {
                   fontSize: 28,
                   fontWeight: FontWeight.w700,
                 ),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixText: '₹ ',
-                  labelText: 'Amount',
+                  labelText: tr(context, 'Amount'),
                 ),
                 validator: (s) => parsePaise(s ?? '') == null
                     ? 'Enter a positive amount with up to 2 decimals'
@@ -1445,8 +1555,8 @@ class _EntryEditorState extends State<EntryEditor> {
               TextFormField(
                 controller: title,
                 maxLength: 120,
-                decoration: const InputDecoration(
-                  labelText: 'Description',
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Description'),
                   hintText: 'e.g. Lunch',
                 ),
                 validator: (s) => s == null || s.trim().isEmpty
@@ -1457,9 +1567,14 @@ class _EntryEditorState extends State<EntryEditor> {
               DropdownButtonFormField<String>(
                 initialValue: category,
                 key: ValueKey(income),
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: tr(context, 'Category')),
                 items: choices
-                    .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                    .map(
+                      (s) => DropdownMenuItem(
+                        value: s,
+                        child: Text(tr(context, s)),
+                      ),
+                    )
                     .toList(),
                 onChanged: (v) => setState(() => category = v!),
               ),
@@ -1467,7 +1582,7 @@ class _EntryEditorState extends State<EntryEditor> {
               DropdownButtonFormField<String>(
                 initialValue: accountId,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Account'),
+                decoration: InputDecoration(labelText: tr(context, 'Account')),
                 items: widget.accounts
                     .map(
                       (a) => DropdownMenuItem(
@@ -1512,9 +1627,9 @@ class _EntryEditorState extends State<EntryEditor> {
                     );
                   }
                 },
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Save on device'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(tr(context, 'Save on device')),
                 ),
               ),
             ],

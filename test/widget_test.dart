@@ -64,7 +64,7 @@ void main() {
     );
     expect(
       book['Transactions'].cell(CellIndex.indexByString('E3')).value,
-      DoubleCellValue(125.5),
+      const DoubleCellValue(125.5),
     );
   });
   testWidgets('Application opens to honest empty ledger', (tester) async {

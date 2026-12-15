@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'finance_models.dart';
+import 'personalisation.dart';
 export 'finance_models.dart';
 import 'organiser_models.dart';
 export 'organiser_models.dart';
@@ -276,6 +277,7 @@ class LedgerStore extends ChangeNotifier {
   List<OrganiserItem> organiser = [];
   bool dark = false;
   bool appLock = false;
+  Personalisation personalisation = const Personalisation();
   LedgerSnapshot get snapshot => LedgerSnapshot(
     entries: entries,
     accounts: accounts,
@@ -363,6 +365,14 @@ class LedgerStore extends ChangeNotifier {
       whereArgs: ['appLock'],
     );
     appLock = lock.isNotEmpty && lock.first['value'] == '1';
+    final personalRows = await _db!.query(
+      'preferences',
+      where: 'key = ?',
+      whereArgs: ['personalisation'],
+    );
+    personalisation = Personalisation.decode(
+      personalRows.isEmpty ? null : personalRows.first['value'] as String?,
+    );
     await reload();
   }
 
@@ -473,6 +483,16 @@ class LedgerStore extends ChangeNotifier {
   Future<void> remove(int id) async {
     await _db!.delete('entries', where: 'id = ?', whereArgs: [id]);
     await reload();
+  }
+
+  Future<void> savePersonalisation(Personalisation value) async {
+    final clean = Personalisation.decode(value.encode());
+    await _db!.insert('preferences', {
+      'key': 'personalisation',
+      'value': clean.encode(),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    personalisation = clean;
+    notifyListeners();
   }
 
   Future<void> setDark(bool v) async {
