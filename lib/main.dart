@@ -9,6 +9,7 @@ import 'ledger_data.dart';
 import 'ledger_export.dart';
 import 'finance_page.dart';
 import 'backup_crypto.dart';
+import 'organiser_page.dart';
 
 const ink = Color(0xFF202D3A),
     paper = Color(0xFFF6F2E9),
@@ -449,7 +450,7 @@ class _LedgerShellState extends State<LedgerShell> {
       }
       if (!await confirm(
         'Replace local data?',
-        'Restore ${snapshot.entries.length} entries and replace ALL current transactions, accounts, budgets, goals and recurring rules? Back up first if needed.',
+        'Restore ${snapshot.entries.length} entries and replace ALL current financial and organiser records (including notes and habits)? Older backups contain no organiser records. Back up first if needed.',
       )) {
         return;
       }
@@ -524,6 +525,7 @@ class _LedgerShellState extends State<LedgerShell> {
                   if (tab == 0) ...home(),
                   if (tab == 1) ...ledger(),
                   if (tab == 2) ...insights(),
+                  if (tab == 3) organiserLink(),
                   if (tab == 3)
                     FinancePage(
                       store: widget.store,
@@ -577,11 +579,60 @@ class _LedgerShellState extends State<LedgerShell> {
     );
   }
 
+  void openOrganiser() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => OrganiserPage(store: widget.store),
+      ),
+    );
+  }
+
+  Widget organiserLink() => Padding(
+    padding: const EdgeInsets.only(bottom: 18),
+    child: InkWell(
+      onTap: busy ? null : openOrganiser,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: lilac,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.calendar_today_outlined, color: ink),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Life / Organiser',
+                    style: TextStyle(
+                      color: ink,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 17,
+                    ),
+                  ),
+                  Text(
+                    '${widget.store.organiser.where((i) => i.dueBy(dateKey(DateTime.now()))).length} due or overdue · Tasks, bills & notes',
+                    style: const TextStyle(color: ink, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.arrow_forward, color: ink),
+          ],
+        ),
+      ),
+    ),
+  );
   List<Widget> home() {
     final t = Totals.of(rows);
     return [
       SummaryPanel(totals: t),
       const SizedBox(height: 18),
+      organiserLink(),
       const SectionLabel('Spending mix', 'Selected month'),
       CategoryMix(rows: rows),
       const SizedBox(height: 22),
@@ -669,6 +720,7 @@ class _LedgerShellState extends State<LedgerShell> {
     return [
       SummaryPanel(totals: t),
       const SizedBox(height: 18),
+      organiserLink(),
       MonthComparison(current: t, previous: previous),
       const SizedBox(height: 22),
       const SectionLabel('Daily outflow', 'Expenses by calendar day'),
@@ -718,12 +770,12 @@ class _LedgerShellState extends State<LedgerShell> {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.settings_backup_restore),
       title: const Text('Restore a backup'),
-      subtitle: const Text('Replaces all existing financial records'),
+      subtitle: const Text('Replaces all financial and organiser records'),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V1.2.0 • Financial Intelligence'),
+    const Text('V1.3.0 • Personal Organisation'),
     const SizedBox(height: 8),
     const Text(
       'Backups are password-encrypted. The local database and Excel files are not encrypted. No automatic cloud sync. Use test data until device security is implemented.',

@@ -7,6 +7,8 @@ import 'package:sqflite/sqflite.dart';
 
 import 'finance_models.dart';
 export 'finance_models.dart';
+import 'organiser_models.dart';
+export 'organiser_models.dart';
 
 const categories = [
   'Food',
@@ -138,6 +140,7 @@ class LedgerSnapshot {
   final List<SavingsGoal> goals;
   final List<RecurringRule> rules;
   final List<String> custom;
+  final List<OrganiserItem> organiser;
   const LedgerSnapshot({
     required this.entries,
     required this.accounts,
@@ -146,10 +149,11 @@ class LedgerSnapshot {
     this.goals = const [],
     this.rules = const [],
     this.custom = const [],
+    this.organiser = const [],
   });
   Map<String, Object?> toMap() => {
     'format': 'LifeLedger',
-    'version': 2,
+    'version': 3,
     'createdAt': DateTime.now().toUtc().toIso8601String(),
     'entries': entries.map((e) => e.toMap(includeId: false)).toList(),
     'accounts': accounts.map((e) => e.toMap()).toList(),
@@ -158,12 +162,13 @@ class LedgerSnapshot {
     'goals': goals.map((e) => e.toMap()).toList(),
     'rules': rules.map((e) => e.toMap()).toList(),
     'custom': custom,
+    'organiser': organiser.map((e) => e.toMap()).toList(),
   };
   static LedgerSnapshot decode(String source) {
     final m = jsonDecode(source);
     if (m is! Map ||
         m['format'] != 'LifeLedger' ||
-        ![1, 2].contains(m['version'])) {
+        ![1, 2, 3].contains(m['version'])) {
       throw const FormatException('Unsupported backup');
     }
     List<T> list<T>(String key, T Function(Map<String, Object?>) parse) {
@@ -214,6 +219,10 @@ class LedgerSnapshot {
     unique(goals.map((e) => e.id));
     unique(rules.map((e) => e.id));
     unique(custom);
+    final organiser = m['version'] == 3
+        ? list('organiser', OrganiserItem.fromMap)
+        : <OrganiserItem>[];
+    unique(organiser.map((e) => e.id));
     final ids = accounts.map((e) => e.id).toSet();
     if (!ids.contains(defaultAccount) ||
         entries.any((e) => !ids.contains(e.accountId)) ||
@@ -229,6 +238,7 @@ class LedgerSnapshot {
       goals: goals,
       rules: rules,
       custom: custom,
+      organiser: organiser,
     );
   }
 }
@@ -242,6 +252,7 @@ class LedgerStore extends ChangeNotifier {
   List<SavingsGoal> goals = [];
   List<RecurringRule> rules = [];
   List<String> custom = [];
+  List<OrganiserItem> organiser = [];
   bool dark = false;
   LedgerSnapshot get snapshot => LedgerSnapshot(
     entries: entries,
@@ -251,6 +262,7 @@ class LedgerStore extends ChangeNotifier {
     goals: goals,
     rules: rules,
     custom: custom,
+    organiser: organiser,
   );
   static Future<void> createV2(Database db) async {
     await db.execute(
@@ -272,13 +284,20 @@ class LedgerStore extends ChangeNotifier {
     await db.execute('CREATE TABLE custom_categories(name TEXT PRIMARY KEY)');
   }
 
+  static Future<void> createV3(Database db) async {
+    await db.execute(
+      'CREATE TABLE organiser(id TEXT PRIMARY KEY, payload TEXT NOT NULL)',
+    );
+  }
+
   Future<void> open() async {
     _db ??= await openDatabase(
       p.join(await getDatabasesPath(), 'lifeledger_v1.db'),
-      version: 2,
+      version: 3,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys=ON'),
       onCreate: (db, v) async {
         await createV2(db);
+        await createV3(db);
         await db.execute(
           "CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,category TEXT NOT NULL,date TEXT NOT NULL,paise INTEGER NOT NULL CHECK(paise>0),income INTEGER NOT NULL CHECK(income IN(0,1)),account_id TEXT NOT NULL DEFAULT 'legacy' REFERENCES accounts(id))",
         );
@@ -293,6 +312,9 @@ class LedgerStore extends ChangeNotifier {
           await db.execute(
             "ALTER TABLE entries ADD COLUMN account_id TEXT NOT NULL DEFAULT 'legacy'",
           );
+        }
+        if (old < 3) {
+          await createV3(db);
         }
       },
     );
@@ -335,6 +357,16 @@ class LedgerStore extends ChangeNotifier {
       'custom_categories',
       orderBy: 'name',
     )).map((e) => e['name'] as String).toList();
+    organiser = (await db.query('organiser'))
+        .map(
+          (row) => OrganiserItem.fromMap(
+            Map<String, Object?>.from(
+              jsonDecode(row['payload'] as String) as Map,
+            ),
+          ),
+        )
+        .toList();
+    organiser.sort((a, b) => a.date.compareTo(b.date));
     notifyListeners();
   }
 
@@ -504,6 +536,20 @@ class LedgerStore extends ChangeNotifier {
     await reload();
   }
 
+  Future<void> saveOrganiser(OrganiserItem item) async {
+    final clean = OrganiserItem.fromMap(item.toMap());
+    await _db!.insert('organiser', {
+      'id': clean.id,
+      'payload': jsonEncode(clean.toMap()),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await reload();
+  }
+
+  Future<void> removeOrganiser(String id) async {
+    await _db!.delete('organiser', where: 'id = ?', whereArgs: [id]);
+    await reload();
+  }
+
   String backup() => jsonEncode(snapshot.toMap());
   static List<Entry> decodeBackup(String s) => LedgerSnapshot.decode(s).entries;
   Future<void> restoreSnapshot(LedgerSnapshot s) async {
@@ -516,6 +562,7 @@ class LedgerStore extends ChangeNotifier {
         'goals',
         'custom_categories',
         'accounts',
+        'organiser',
       ]) {
         await t.delete(table);
       }
@@ -540,6 +587,12 @@ class LedgerStore extends ChangeNotifier {
       }
       for (final e in s.custom) {
         batch.insert('custom_categories', {'name': e});
+      }
+      for (final e in s.organiser) {
+        batch.insert('organiser', {
+          'id': e.id,
+          'payload': jsonEncode(e.toMap()),
+        });
       }
       await batch.commit(noResult: true);
     });
