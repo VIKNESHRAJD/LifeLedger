@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:allowBackup="false"
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <application android:dataExtractionRules="@xml/lifeledger_backup_rules" android:fullBackupContent="false" android:allowBackup="false"
         android:label="LifeLedger"
         android:name="${applicationName}"
         android:icon="@drawable/lifeledger_mark">

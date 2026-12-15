@@ -10,6 +10,8 @@ import 'ledger_export.dart';
 import 'finance_page.dart';
 import 'backup_crypto.dart';
 import 'organiser_page.dart';
+import 'app_security.dart';
+import 'vault_page.dart';
 
 const ink = Color(0xFF202D3A),
     paper = Color(0xFFF6F2E9),
@@ -46,12 +48,76 @@ class LifeLedgerApp extends StatefulWidget {
   State<LifeLedgerApp> createState() => _LifeLedgerAppState();
 }
 
-class _LifeLedgerAppState extends State<LifeLedgerApp> {
-  bool ready = false;
+class _LifeLedgerAppState extends State<LifeLedgerApp>
+    with WidgetsBindingObserver {
+  bool ready = false, locked = false, authBusy = false;
   Object? error;
+  String? authError;
+  DateTime? backgrounded;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      backgrounded ??= DateTime.now();
+    }
+    if (state == AppLifecycleState.resumed) {
+      final expired = shouldRelock(backgrounded, DateTime.now());
+      backgrounded = null;
+      if (ready && widget.store.appLock && expired && !authBusy) {
+        lockNow();
+      }
+    }
+  }
+
+  void lockNow() {
+    if (mounted && widget.store.appLock) {
+      setState(() {
+        locked = true;
+        authError = null;
+      });
+    }
+  }
+
+  Future<void> unlock() async {
+    if (authBusy) {
+      return;
+    }
+    setState(() => authBusy = true);
+    final ok = await authenticateDevice();
+    if (mounted) {
+      setState(() {
+        authBusy = false;
+        locked = !ok;
+        authError = ok ? null : 'Authentication unsuccessful. Check your Android screen lock and try again.';
+      });
+    }
+  }
+
+  Future<bool> changeLock(bool value) async {
+    if (authBusy) {
+      return false;
+    }
+    setState(() => authBusy = true);
+    try {
+      if (!await authenticateDevice()) {
+        if (widget.store.appLock && mounted) {
+          lockNow();
+        }
+        return false;
+      }
+      await widget.store.setAppLock(value);
+      return true;
+    } finally {
+      if (mounted) {
+        setState(() => authBusy = false);
+      }
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.store.addListener(refresh);
     load();
   }
@@ -70,7 +136,12 @@ class _LifeLedgerAppState extends State<LifeLedgerApp> {
         widget.store.open(),
         Future<void>.delayed(const Duration(milliseconds: 850)),
       ]);
-      if (mounted) setState(() => ready = true);
+      if (mounted) {
+        setState(() {
+          ready = true;
+          locked = widget.store.appLock;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => error = e);
     }
@@ -78,6 +149,7 @@ class _LifeLedgerAppState extends State<LifeLedgerApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.store.removeListener(refresh);
     super.dispose();
   }
@@ -118,10 +190,18 @@ class _LifeLedgerAppState extends State<LifeLedgerApp> {
     theme: theme(false),
     darkTheme: theme(true),
     themeMode: widget.store.dark ? ThemeMode.dark : ThemeMode.light,
+    builder: (context, child) => ready && locked
+        ? LockedLedger(unlock: unlock, busy: authBusy, error: authError)
+        : child!,
     home: AnimatedSwitcher(
       duration: const Duration(milliseconds: 250),
       child: ready
-          ? LedgerShell(key: const ValueKey('ledger'), store: widget.store)
+          ? LedgerShell(
+              key: const ValueKey('ledger'),
+              store: widget.store,
+              onSecurity: changeLock,
+              onLockNow: lockNow,
+            )
           : Splash(key: const ValueKey('splash'), error: error, retry: load),
     ),
   );
@@ -244,7 +324,14 @@ class Splash extends StatelessWidget {
 
 class LedgerShell extends StatefulWidget {
   final LedgerStore store;
-  const LedgerShell({super.key, required this.store});
+  final Future<bool> Function(bool) onSecurity;
+  final VoidCallback onLockNow;
+  const LedgerShell({
+    super.key,
+    required this.store,
+    required this.onSecurity,
+    required this.onLockNow,
+  });
   @override
   State<LedgerShell> createState() => _LedgerShellState();
 }
@@ -749,6 +836,44 @@ class _LedgerShellState extends State<LedgerShell> {
       onChanged: busy ? null : (v) => guarded(() => widget.store.setDark(v)),
     ),
     const Divider(),
+    const SectionLabel('Privacy & vault', 'Device and document protection'),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.lock_outline),
+      title: const Text('Secure document vault'),
+      subtitle: const Text('Encrypted certificates, receipts and expiry dates'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: busy
+          ? null
+          : () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const VaultPage())),
+    ),
+    SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Device authentication'),
+      subtitle: const Text(
+        'Fingerprint or Android PIN; locks on launch and after 1 minute away',
+      ),
+      value: widget.store.appLock,
+      onChanged: busy
+          ? null
+          : (value) => guarded(() async {
+              if (!await widget.onSecurity(value)) {
+                notice(
+                  'Authentication cancelled or unavailable. Configure an Android screen lock first.',
+                );
+              }
+            }),
+    ),
+    if (widget.store.appLock)
+      ListTile(
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.lock_clock),
+        title: const Text('Lock LifeLedger now'),
+        onTap: busy ? null : widget.onLockNow,
+      ),
+    const Divider(),
     const SectionLabel('Files & Google Drive', 'Manual, user-controlled'),
     ListTile(
       contentPadding: EdgeInsets.zero,
@@ -770,15 +895,17 @@ class _LedgerShellState extends State<LedgerShell> {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.settings_backup_restore),
       title: const Text('Restore a backup'),
-      subtitle: const Text('Replaces all financial and organiser records'),
+      subtitle: const Text(
+        'Replaces financial and organiser records only (not vault)',
+      ),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V1.3.0 • Personal Organisation'),
+    const Text('V1.4.0 • Secure Vault'),
     const SizedBox(height: 8),
     const Text(
-      'Backups are password-encrypted. The local database and Excel files are not encrypted. No automatic cloud sync. Use test data until device security is implemented.',
+      'Vault contents and backups are password-encrypted. The financial and organiser database and Excel exports are not app-encrypted. Back up the vault separately. No automatic cloud sync.',
     ),
   ];
 }

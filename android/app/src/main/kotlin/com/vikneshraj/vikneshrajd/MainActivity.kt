@@ -2,11 +2,18 @@ package com.vikneshraj.vikneshrajd
 
 import android.app.Activity
 import android.content.Intent
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
+import android.view.WindowManager
+import android.provider.OpenableColumns
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+class MainActivity : FlutterFragmentActivity() {
+    private val vaultCode = 4213
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        super.onCreate(savedInstanceState)
+    }
     private var pending: MethodChannel.Result? = null
     private var payload: ByteArray? = null
     private val saveCode = 4211
@@ -26,6 +33,12 @@ class MainActivity : FlutterActivity() {
                             addCategory(Intent.CATEGORY_OPENABLE); type = mime; putExtra(Intent.EXTRA_TITLE, name)
                         }, saveCode)
                     }
+                    "openVault" -> {
+                        pending = result
+                        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                            addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
+                        }, vaultCode)
+                    }
                     "open" -> {
                         pending = result
                         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -39,7 +52,7 @@ class MainActivity : FlutterActivity() {
     }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != saveCode && requestCode != openCode) return
+        if (requestCode != saveCode && requestCode != openCode && requestCode != vaultCode) return
         val reply = pending ?: return
         val bytes = payload
         if (resultCode != Activity.RESULT_OK || data?.data == null) {
@@ -54,16 +67,22 @@ class MainActivity : FlutterActivity() {
                     contentResolver.openOutputStream(uri, "wt")?.use { it.write(content) } ?: error("Unable to write file")
                     true
                 } else {
-                    contentResolver.openInputStream(uri)?.use { stream ->
+                    val content = contentResolver.openInputStream(uri)?.use { stream ->
                         val out = java.io.ByteArrayOutputStream()
                         val buffer = ByteArray(8192)
                         var count: Int
                         while (stream.read(buffer).also { count = it } != -1) {
-                            if (out.size() + count > 20 * 1024 * 1024) error("Backup exceeds 20 MB")
+                            if (out.size() + count > (if (requestCode == vaultCode) 4 else 20) * 1024 * 1024) error("Selected file exceeds the size limit")
                             out.write(buffer, 0, count)
                         }
                         out.toByteArray()
                     } ?: error("Unable to read file")
+                    if (requestCode == vaultCode) {
+                        val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        } ?: "document.bin"
+                        mapOf("name" to name, "bytes" to content)
+                    } else content
                 }
                 runOnUiThread { pending = null; payload = null; reply.success(answer) }
             } catch (e: Exception) {

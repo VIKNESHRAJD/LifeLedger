@@ -254,6 +254,7 @@ class LedgerStore extends ChangeNotifier {
   List<String> custom = [];
   List<OrganiserItem> organiser = [];
   bool dark = false;
+  bool appLock = false;
   LedgerSnapshot get snapshot => LedgerSnapshot(
     entries: entries,
     accounts: accounts,
@@ -324,6 +325,12 @@ class LedgerStore extends ChangeNotifier {
       whereArgs: ['dark'],
     );
     dark = settings.isNotEmpty && settings.first['value'] == '1';
+    final lock = await _db!.query(
+      'preferences',
+      where: 'key = ?',
+      whereArgs: ['appLock'],
+    );
+    appLock = lock.isNotEmpty && lock.first['value'] == '1';
     await reload();
   }
 
@@ -403,6 +410,15 @@ class LedgerStore extends ChangeNotifier {
       'value': v ? '1' : '0',
     }, conflictAlgorithm: ConflictAlgorithm.replace);
     dark = v;
+    notifyListeners();
+  }
+
+  Future<void> setAppLock(bool value) async {
+    await _db!.insert('preferences', {
+      'key': 'appLock',
+      'value': value ? '1' : '0',
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    appLock = value;
     notifyListeners();
   }
 
