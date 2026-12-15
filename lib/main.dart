@@ -13,6 +13,7 @@ import 'organiser_page.dart';
 import 'app_security.dart';
 import 'vault_page.dart';
 import 'drive_page.dart';
+import 'assistant_page.dart';
 
 const ink = Color(0xFF202D3A),
     paper = Color(0xFFF6F2E9),
@@ -614,6 +615,34 @@ class _LedgerShellState extends State<LedgerShell> {
                   if (tab == 1) ...ledger(),
                   if (tab == 2) ...insights(),
                   if (tab == 3) organiserLink(),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: ListTile(
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      tileColor: const Color(0xFFF0D48C),
+                      textColor: ink,
+                      iconColor: ink,
+                      leading: const Icon(Icons.lightbulb_outline),
+                      title: const Text(
+                        'Life / Assistant',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: const Text(
+                        'Daily briefing, questions and quick expense entry',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: busy
+                          ? null
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    AssistantPage(store: widget.store),
+                              ),
+                            ),
+                    ),
+                  ),
                   if (tab == 3)
                     FinancePage(
                       store: widget.store,
@@ -921,7 +950,7 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V1.6.0 • Receipt Intelligence'),
+    const Text('V1.7.0 • Personal Intelligence'),
     const SizedBox(height: 8),
     const Text(
       'Vault contents and backups are password-encrypted. The financial and organiser database and Excel exports are not app-encrypted. Back up the vault separately. Drive backup schedules run only in an active Backup Centre session; no live sync.',
