@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 
 import 'ledger_data.dart';
 import 'ledger_export.dart';
+import 'finance_page.dart';
+import 'backup_crypto.dart';
 
 const ink = Color(0xFF202D3A),
     paper = Color(0xFFF6F2E9),
@@ -278,7 +280,11 @@ class _LedgerShellState extends State<LedgerShell> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => EntryEditor(existing: existing),
+      builder: (_) => EntryEditor(
+        existing: existing,
+        accounts: widget.store.accounts,
+        custom: widget.store.custom,
+      ),
     );
     if (result != null && mounted) {
       await guarded(() async {
@@ -324,58 +330,143 @@ class _LedgerShellState extends State<LedgerShell> {
       ) ??
       false;
   Future<void> export() async {
-    if (!await confirm(
-      'Export Excel report?',
-      'All transactions will be included. The Excel file is not encrypted. Choose a trusted storage location.',
-    )) {
+    final mode = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Excel report'),
+        content: const Text(
+          'Excel files are unencrypted. Select a transaction period. Account balances and savings goals are always current all-time snapshots.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'range'),
+            child: const Text('Custom dates'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, 'month'),
+            child: const Text('Selected month'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, 'all'),
+            child: const Text('All records'),
+          ),
+        ],
+      ),
+    );
+    if (mode == null || !mounted) {
       return;
     }
+    DateTimeRange? range;
+    if (mode == 'range') {
+      range = await showDateRangePicker(
+        context: context,
+        firstDate: DateTime(1900),
+        lastDate: DateTime(2100, 12, 31),
+      );
+      if (range == null || !mounted) {
+        return;
+      }
+    }
+    final start = mode == 'month'
+        ? dateKey(DateTime(month.year, month.month))
+        : range == null
+        ? null
+        : dateKey(range.start);
+    final end = mode == 'month'
+        ? dateKey(DateTime(month.year, month.month + 1, 0))
+        : range == null
+        ? null
+        : dateKey(range.end);
+    bool included(String d) =>
+        (start == null || d.compareTo(start) >= 0) &&
+        (end == null || d.compareTo(end) <= 0);
+    final selected = widget.store.entries
+        .where((e) => included(e.date))
+        .toList();
     await guarded(() async {
       final ok = await saveDocument(
         'LifeLedger-${dateKey(DateTime.now())}.xlsx',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        buildWorkbook(widget.store.entries),
+        buildWorkbook(
+          selected,
+          snapshot: widget.store.snapshot,
+          period: start == null ? 'All records' : '$start to $end',
+          start: start,
+          end: end,
+        ),
       );
-      if (ok) notice('Excel report saved.');
+      if (ok) {
+        notice('Excel report saved.');
+      }
     });
   }
 
+  Future<String?> passphrase({required bool creating}) async {
+    return showDialog<String>(
+      context: context,
+      builder: (_) => BackupPasswordDialog(creating: creating),
+    );
+  }
+
   Future<void> backup() async {
-    if (!await confirm(
-      'Create a backup?',
-      'The JSON backup contains all financial entries in readable, unencrypted form. Choose private storage or your own Google Drive.',
-    )) {
+    final password = await passphrase(creating: true);
+    if (password == null || !mounted) {
       return;
     }
     await guarded(() async {
+      final encoded = await encryptBackup(widget.store.backup(), password);
       final ok = await saveDocument(
         'LifeLedger-backup-${dateKey(DateTime.now())}.json',
         'application/json',
-        Uint8List.fromList(utf8.encode(widget.store.backup())),
+        Uint8List.fromList(utf8.encode(encoded)),
       );
-      if (ok) notice('Backup saved to the selected provider.');
+      if (ok) {
+        notice('Encrypted backup saved to the selected provider.');
+      }
     });
   }
 
   Future<void> restore() async {
     await guarded(() async {
-      final raw = await readBackup();
-      if (raw == null || !mounted) return;
-      final entries = LedgerStore.decodeBackup(raw);
+      var raw = await readBackup();
+      if (raw == null || !mounted) {
+        return;
+      }
+      if (isEncryptedBackup(raw)) {
+        final password = await passphrase(creating: false);
+        if (password == null || !mounted) {
+          return;
+        }
+        raw = await decryptBackup(raw, password);
+      }
+      final snapshot = LedgerSnapshot.decode(raw);
+      if (!mounted) {
+        return;
+      }
       if (!await confirm(
-        'Replace local ledger?',
-        'Restore ${entries.length} records and replace ALL current transactions? Make a backup first if you need the existing records.',
+        'Replace local data?',
+        'Restore ${snapshot.entries.length} entries and replace ALL current transactions, accounts, budgets, goals and recurring rules? Back up first if needed.',
       )) {
         return;
       }
-      await widget.store.replaceAll(entries);
+      await widget.store.restoreSnapshot(snapshot);
       notice('Backup restored.');
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['Overview', 'Ledger', 'Insights', 'Data & settings'];
+    final titles = [
+      'Overview',
+      'Ledger',
+      'Insights',
+      'Plan',
+      'Data & settings',
+    ];
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.surface,
@@ -422,7 +513,7 @@ class _LedgerShellState extends State<LedgerShell> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  if (tab != 3)
+                  if (tab != 4)
                     MonthStrip(
                       month: month,
                       onChange: (delta) => setState(
@@ -433,7 +524,14 @@ class _LedgerShellState extends State<LedgerShell> {
                   if (tab == 0) ...home(),
                   if (tab == 1) ...ledger(),
                   if (tab == 2) ...insights(),
-                  if (tab == 3) ...settings(),
+                  if (tab == 3)
+                    FinancePage(
+                      store: widget.store,
+                      month: month,
+                      guarded: guarded,
+                      busy: busy,
+                    ),
+                  if (tab == 4) ...settings(),
                 ],
               ),
             ),
@@ -465,6 +563,10 @@ class _LedgerShellState extends State<LedgerShell> {
           NavigationDestination(
             icon: Icon(Icons.bar_chart_rounded),
             label: 'Insights',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            label: 'Plan',
           ),
           NavigationDestination(
             icon: Icon(Icons.folder_open_outlined),
@@ -561,8 +663,13 @@ class _LedgerShellState extends State<LedgerShell> {
 
   List<Widget> insights() {
     final t = Totals.of(rows);
+    final previous = Totals.of(
+      forMonth(widget.store.entries, DateTime(month.year, month.month - 1)),
+    );
     return [
       SummaryPanel(totals: t),
+      const SizedBox(height: 18),
+      MonthComparison(current: t, previous: previous),
       const SizedBox(height: 22),
       const SectionLabel('Daily outflow', 'Expenses by calendar day'),
       DailyBars(rows: rows, month: month),
@@ -573,7 +680,7 @@ class _LedgerShellState extends State<LedgerShell> {
       OutlinedButton.icon(
         onPressed: busy ? null : export,
         icon: const Icon(Icons.download_outlined),
-        label: const Text('Export all records to Excel'),
+        label: const Text('Export Excel report'),
       ),
     ];
   }
@@ -602,8 +709,8 @@ class _LedgerShellState extends State<LedgerShell> {
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.cloud_upload_outlined),
-      title: const Text('Back up to Drive or device'),
-      subtitle: const Text('Choose a storage provider in Android'),
+      title: const Text('Encrypted backup'),
+      subtitle: const Text('Save to Google Drive or device storage'),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy ? null : backup,
     ),
@@ -611,15 +718,15 @@ class _LedgerShellState extends State<LedgerShell> {
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.settings_backup_restore),
       title: const Text('Restore a backup'),
-      subtitle: const Text('Replaces all existing transactions'),
+      subtitle: const Text('Replaces all existing financial records'),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V1.1.0 • Private preview'),
+    const Text('V1.2.0 • Financial Intelligence'),
     const SizedBox(height: 8),
     const Text(
-      'No automatic cloud sync. The local database and exported files are not yet encrypted. Use test data until security is implemented.',
+      'Backups are password-encrypted. The local database and Excel files are not encrypted. No automatic cloud sync. Use test data until device security is implemented.',
     ),
   ];
 }
@@ -979,7 +1086,14 @@ class EntryTile extends StatelessWidget {
 
 class EntryEditor extends StatefulWidget {
   final Entry? existing;
-  const EntryEditor({super.key, this.existing});
+  final List<MoneyAccount> accounts;
+  final List<String> custom;
+  const EntryEditor({
+    super.key,
+    this.existing,
+    this.accounts = const [legacyAccount],
+    this.custom = const [],
+  });
   @override
   State<EntryEditor> createState() => _EntryEditorState();
 }
@@ -988,7 +1102,7 @@ class _EntryEditorState extends State<EntryEditor> {
   final form = GlobalKey<FormState>();
   late final TextEditingController title, amount;
   late bool income;
-  late String category;
+  late String category, accountId;
   late DateTime date;
   @override
   void initState() {
@@ -999,6 +1113,7 @@ class _EntryEditorState extends State<EntryEditor> {
       text: e == null ? '' : (e.paise / 100).toStringAsFixed(2),
     );
     income = e?.income ?? false;
+    accountId = e?.accountId ?? defaultAccount;
     category = e?.category ?? categories.first;
     date = e == null ? DateTime.now() : DateTime.parse(e.date);
   }
@@ -1012,7 +1127,10 @@ class _EntryEditorState extends State<EntryEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final choices = [...(income ? incomeCategories : categories)];
+    final choices = {
+      ...(income ? incomeCategories : categories),
+      ...widget.custom,
+    }.toList();
     if (!choices.contains(category)) choices.add(category);
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -1088,6 +1206,21 @@ class _EntryEditorState extends State<EntryEditor> {
                 onChanged: (v) => setState(() => category = v!),
               ),
               const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: accountId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Account'),
+                items: widget.accounts
+                    .map(
+                      (a) => DropdownMenuItem(
+                        value: a.id,
+                        child: Text(a.name, overflow: TextOverflow.ellipsis),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (v) => setState(() => accountId = v!),
+              ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () async {
                   final selected = await showDatePicker(
@@ -1116,6 +1249,7 @@ class _EntryEditorState extends State<EntryEditor> {
                         date: dateKey(date),
                         paise: parsePaise(amount.text)!,
                         income: income,
+                        accountId: accountId,
                       ),
                     );
                   }
@@ -1129,6 +1263,127 @@ class _EntryEditorState extends State<EntryEditor> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class BackupPasswordDialog extends StatefulWidget {
+  final bool creating;
+  const BackupPasswordDialog({super.key, required this.creating});
+  @override
+  State<BackupPasswordDialog> createState() => _BackupPasswordDialogState();
+}
+
+class _BackupPasswordDialogState extends State<BackupPasswordDialog> {
+  final form = GlobalKey<FormState>();
+  final one = TextEditingController(), two = TextEditingController();
+  @override
+  void dispose() {
+    one.dispose();
+    two.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.creating ? 'Protect your backup' : 'Unlock backup'),
+    content: SingleChildScrollView(
+      child: Form(
+        key: form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              widget.creating
+                  ? 'Choose a strong, unique passphrase (12+ characters). It is not stored. If you forget it, this backup cannot be recovered.'
+                  : 'Enter the original backup passphrase.',
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: one,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(labelText: 'Passphrase'),
+              validator: (v) =>
+                  v == null || v.isEmpty || (widget.creating && v.length < 12)
+                  ? 'Enter a valid passphrase'
+                  : null,
+            ),
+            if (widget.creating) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: two,
+                obscureText: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: const InputDecoration(
+                  labelText: 'Confirm passphrase',
+                ),
+                validator: (v) =>
+                    v != one.text ? 'Passphrases do not match' : null,
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () {
+          if (form.currentState!.validate()) {
+            Navigator.pop(context, one.text);
+          }
+        },
+        child: Text(widget.creating ? 'Encrypt backup' : 'Unlock'),
+      ),
+    ],
+  );
+}
+
+class MonthComparison extends StatelessWidget {
+  final Totals current, previous;
+  const MonthComparison({
+    super.key,
+    required this.current,
+    required this.previous,
+  });
+  @override
+  Widget build(BuildContext context) {
+    final max = math.max(1, math.max(current.expense, previous.expense));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionLabel('Month over month', 'Expense comparison'),
+        for (final item in [
+          ('Previous month', previous.expense, chartColors[2]),
+          ('Selected month', current.expense, chartColors[1]),
+        ]) ...[
+          Row(
+            children: [
+              Expanded(child: Text(item.$1)),
+              Text(money(item.$2)),
+            ],
+          ),
+          const SizedBox(height: 5),
+          LinearProgressIndicator(
+            value: item.$2 / max,
+            minHeight: 9,
+            borderRadius: BorderRadius.circular(5),
+            color: item.$3,
+          ),
+          const SizedBox(height: 12),
+        ],
+        Text(
+          previous.expense == 0
+              ? 'No previous-month spending to compare.'
+              : '${((current.expense - previous.expense) / previous.expense * 100).abs().toStringAsFixed(1)}% ${current.expense >= previous.expense ? 'higher or equal' : 'lower'} spending versus previous month.',
+        ),
+      ],
     );
   }
 }
