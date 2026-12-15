@@ -9,7 +9,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'ledger_data.dart';
 import 'receipt_model.dart';
-import 'vault_data.dart';
+import 'receipt_store.dart';
 
 class ReceiptScan {
   final Uint8List bytes;
@@ -43,7 +43,7 @@ Future<ReceiptScan?> scanImage(ImageSource? source) async {
   }
   final picked = file;
   try {
-    if (await picked.length() > vaultFileLimit) {
+    if (await picked.length() > receiptFileLimit) {
       throw const FormatException('Choose a receipt image under 4 MiB');
     }
     final bytes = await picked.readAsBytes();
@@ -65,8 +65,16 @@ Future<ReceiptScan?> scanImage(ImageSource? source) async {
       return ReceiptScan(bytes, jpg ? 'jpg' : 'png', text.text);
     } on PlatformException {
       return ReceiptScan(bytes, jpg ? 'jpg' : 'png', '');
+    } on MissingPluginException {
+      return ReceiptScan(bytes, jpg ? 'jpg' : 'png', '');
     } finally {
-      await recognizer.close();
+      try {
+        await recognizer.close();
+      } on PlatformException {
+        /* Manual review remains available. */
+      } on MissingPluginException {
+        /* Plugin unavailable. */
+      }
     }
   } finally {
     // Delete only files inside our own cache. Gallery originals are never removed.
@@ -176,7 +184,9 @@ class _ReceiptReviewState extends State<ReceiptReview> {
                   parsePaise(v ?? '') == null ? 'Enter a positive total' : null,
             ),
             DropdownButtonFormField<String>(
-              initialValue: category,
+              initialValue: {...categories, ...widget.custom}.contains(category)
+                  ? category
+                  : 'Other',
               decoration: const InputDecoration(labelText: 'Category'),
               items: {
                 ...categories,
@@ -226,7 +236,7 @@ class _ReceiptReviewState extends State<ReceiptReview> {
                 }
               },
               icon: const Icon(Icons.lock_outline),
-              label: const Text('Save encrypted receipt'),
+              label: const Text('Save receipt'),
             ),
           ],
         ),
@@ -238,9 +248,9 @@ class _ReceiptReviewState extends State<ReceiptReview> {
 Future<Entry?> chooseReceiptExpense(
   BuildContext context,
   LedgerStore store,
-  VaultItem item,
+  StoredReceipt item,
 ) async {
-  final r = item.receipt!;
+  final r = item.details;
   final matches = store.entries
       .where(
         (e) =>

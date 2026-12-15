@@ -11,8 +11,9 @@ import 'finance_page.dart';
 import 'backup_crypto.dart';
 import 'organiser_page.dart';
 import 'app_security.dart';
-import 'vault_page.dart';
+import 'receipt_page.dart';
 import 'drive_page.dart';
+import 'predictive_page.dart';
 import 'assistant_page.dart';
 
 const ink = Color(0xFF202D3A),
@@ -615,6 +616,7 @@ class _LedgerShellState extends State<LedgerShell> {
                   if (tab == 1) ...ledger(),
                   if (tab == 2) ...insights(),
                   if (tab == 3) organiserLink(),
+                  receiptLink(),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 18),
                     child: ListTile(
@@ -704,6 +706,20 @@ class _LedgerShellState extends State<LedgerShell> {
     );
   }
 
+  Widget receiptLink() => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: const Icon(Icons.receipt_long_outlined),
+    title: const Text('Receipts / Scan & history'),
+    subtitle: const Text('Camera, gallery and local receipt collection'),
+    trailing: const Icon(Icons.chevron_right),
+    onTap: busy
+        ? null
+        : () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ReceiptPage(store: widget.store),
+            ),
+          ),
+  );
   Widget organiserLink() => Padding(
     padding: const EdgeInsets.only(bottom: 18),
     child: InkWell(
@@ -750,6 +766,34 @@ class _LedgerShellState extends State<LedgerShell> {
       SummaryPanel(totals: t),
       const SizedBox(height: 18),
       organiserLink(),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          tileColor: const Color(0xFFC8E8D8),
+          textColor: ink,
+          iconColor: ink,
+          leading: const Icon(Icons.show_chart),
+          title: const Text(
+            'Life / Outlook',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          subtitle: const Text(
+            'Forecasts, spending trends and savings scenarios',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PredictivePage(store: widget.store),
+                  ),
+                ),
+        ),
+      ),
+
       const SectionLabel('Spending mix', 'Selected month'),
       CategoryMix(rows: rows),
       const SizedBox(height: 22),
@@ -866,21 +910,8 @@ class _LedgerShellState extends State<LedgerShell> {
       onChanged: busy ? null : (v) => guarded(() => widget.store.setDark(v)),
     ),
     const Divider(),
-    const SectionLabel('Privacy & vault', 'Device and document protection'),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.lock_outline),
-      title: const Text('Secure document vault'),
-      subtitle: const Text('Encrypted documents, receipt scanner and history'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => VaultPage(store: widget.store),
-              ),
-            ),
-    ),
+    const SectionLabel('Privacy', 'Optional device protection'),
+    receiptLink(),
     SwitchListTile(
       contentPadding: EdgeInsets.zero,
       title: const Text('Device authentication'),
@@ -944,16 +975,16 @@ class _LedgerShellState extends State<LedgerShell> {
       leading: const Icon(Icons.settings_backup_restore),
       title: const Text('Restore a backup'),
       subtitle: const Text(
-        'Replaces financial and organiser records only (not vault)',
+        'Replaces financial and organiser records only (not receipt images)',
       ),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V1.7.0 • Personal Intelligence'),
+    const Text('V1.8.0 • Predictive Analytics'),
     const SizedBox(height: 8),
     const Text(
-      'Vault contents and backups are password-encrypted. The financial and organiser database and Excel exports are not app-encrypted. Back up the vault separately. Drive backup schedules run only in an active Backup Centre session; no live sync.',
+      'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',
     ),
   ];
 }

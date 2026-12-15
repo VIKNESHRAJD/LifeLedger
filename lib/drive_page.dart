@@ -234,7 +234,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
       setState(() {
         history = [item, ...history.where((e) => e.id != item.id)];
         status =
-            '${kind == BackupKind.ledger ? 'Finance & organiser' : 'Document vault'} backup uploaded.';
+            '${kind == BackupKind.ledger ? 'Finance & organiser' : 'Legacy document archive'} backup uploaded.';
       });
     }
   }
@@ -248,14 +248,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
     final envelope = await encryptBackup(widget.store.backup(), pass);
     await _upload(BackupKind.ledger, envelope);
   });
-  Future<void> backupVault() => run(() async {
-    final envelope = await _vault.read();
-    if (envelope == null) {
-      throw const DriveFailure('Create a document vault before backing it up.');
-    }
-    // The existing vault is already encrypted with its own passphrase.
-    await _upload(BackupKind.vault, envelope);
-  });
+
   Future<void> changeInterval(int value) => run(() async {
     _stop();
     await widget.store.setDriveInterval(value);
@@ -289,16 +282,6 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
     if (!active || _sessionPassword != pass) {
       return;
     }
-    if (backupDue(latestOf(rows, BackupKind.vault), now, interval)) {
-      final envelope = await _vault.read();
-      if (!active || _sessionPassword != pass) {
-        return;
-      }
-      if (envelope != null) {
-        await _upload(BackupKind.vault, envelope);
-        uploaded = true;
-      }
-    }
     if (active && armed) {
       message(
         uploaded
@@ -314,7 +297,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
     }
     if (!await confirm(
       'Start backup session?',
-      'LifeLedger will check Drive now and every 15 minutes while this screen is open and the app is in the foreground. Due financial and organiser records and any existing encrypted vault will be uploaded. Backups are separate and never automatically restored. The session stops when you leave the screen or background the app.',
+      'LifeLedger will check Drive now and every 15 minutes while this screen is open and the app is in the foreground. Due financial and organiser records only will be uploaded. Backups are separate and never automatically restored. The session stops when you leave the screen or background the app.',
     )) {
       return;
     }
@@ -362,7 +345,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
       _requireActive();
       if (!await confirm(
         'Replace financial & organiser data?',
-        'This archive contains ${snapshot.entries.length} ledger entries and ${snapshot.organiser.length} organiser items. Restoring replaces all current finance and organiser records, not the vault. Make a separate backup of current data first.',
+        'This archive contains ${snapshot.entries.length} ledger entries and ${snapshot.organiser.length} organiser items. Restoring replaces all current finance and organiser records, not receipt images or legacy documents. Make a separate backup of current data first.',
       )) {
         return;
       }
@@ -385,14 +368,14 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
       }
       _requireActive();
       if (!await confirm(
-        'Replace document vault?',
-        'Restore ${docs.length} documents and replace the current vault? The restored vault will use the archive’s original passphrase. Finance and organiser records are unchanged. Back up your current vault first.',
+        'Restore legacy document archive?',
+        'Restore ${docs.length} documents and replace the stored legacy archive? The restored vault will use the archive’s original passphrase. Finance and organiser records are unchanged. Back up your current legacy archive first.',
       )) {
         return;
       }
       _requireActive();
       if (await _vault.read() != existing) {
-        throw const DriveFailure('Local vault changed; restore cancelled.');
+        throw const DriveFailure('Legacy archive changed; restore cancelled.');
       }
       _requireActive();
       await _vault.write(envelope);
@@ -463,8 +446,8 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
                     ),
                     Text(
                       vaultLatest == null
-                          ? 'Vault backup: none'
-                          : 'Vault backup: ${when(vaultLatest)}',
+                          ? 'Legacy archive: none'
+                          : 'Legacy archive: ${when(vaultLatest)}',
                       style: const TextStyle(color: Color(0xFFC8E8D8)),
                     ),
                   ],
@@ -497,15 +480,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
                 subtitle: const Text('New encrypted snapshot'),
                 onTap: busy || !linked ? null : backupLedger,
               ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.lock_outline),
-                title: const Text('Document vault'),
-                subtitle: const Text(
-                  'Existing encrypted archive; separate passphrase',
-                ),
-                onTap: busy || !linked ? null : backupVault,
-              ),
+
               const Divider(height: 32),
               const Text(
                 'Backup schedule',
@@ -582,7 +557,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
                   ),
                   title: Text(
                     row.kind == BackupKind.vault
-                        ? 'Document vault'
+                        ? 'Legacy document archive'
                         : 'Finance & organiser',
                   ),
                   subtitle: Text(
