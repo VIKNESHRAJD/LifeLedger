@@ -17,6 +17,7 @@ import 'predictive_page.dart';
 import 'personalisation_page.dart';
 import 'complete_page.dart';
 import 'privacy_page.dart';
+import 'automation_page.dart';
 import 'assistant_page.dart';
 
 const ink = Color(0xFF202D3A),
@@ -977,6 +978,19 @@ class _LedgerShellState extends State<LedgerShell> {
   List<Widget> settings() => [
     ListTile(
       contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.schedule),
+      title: const Text('Background automation'),
+      subtitle: const Text('Due reviews and backup reminders'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: busy
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const AutomationPage()),
+            ),
+    ),
+    const Divider(),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.shield_outlined),
       title: const Text('Privacy & security checks'),
       subtitle: const Text('Device protection and recovery status'),
@@ -1105,7 +1119,7 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V2.1.0 • Advanced Security'),
+    const Text('V2.2.0 • Background Automation'),
     const SizedBox(height: 8),
     const Text(
       'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',

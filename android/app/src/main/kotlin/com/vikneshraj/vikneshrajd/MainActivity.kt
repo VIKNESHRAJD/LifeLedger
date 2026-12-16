@@ -20,6 +20,38 @@ class MainActivity : FlutterFragmentActivity() {
     private val openCode = 4212
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/automation").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "status" -> result.success(AutomationReceiver.status(this))
+                    "permission" -> {
+                        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),4254)
+                        } else {
+                            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                                startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,packageName))
+                            } else {
+                                startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,android.net.Uri.parse("package:" + packageName)))
+                            }
+                        }
+                        result.success(null)
+                    }
+                    "configure" -> {
+                        val due = call.argument<Boolean>("due") ?: false
+                        val frequency = call.argument<String>("frequency") ?: "off"
+                        val hour = call.argument<Int>("hour") ?: 9
+                        if ((due || frequency != "off") && !AutomationReceiver.allowed(this)) {
+                            result.error("NOTIFICATION_PERMISSION","Allow notifications and try saving again.",null)
+                        } else {
+                            AutomationReceiver.configure(this,due,frequency,hour)
+                            result.success(AutomationReceiver.status(this))
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (_: Exception) { result.error("AUTOMATION","Could not complete automation operation.",null) }
+        }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/privacy").setMethodCallHandler { call, result ->
             if (call.method != "status") {
                 result.notImplemented()
