@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import 'personalisation.dart';
+import 'nocturne_theme.dart';
 
 class PersonalisationScope extends InheritedWidget {
   final Personalisation preferences;
@@ -32,12 +33,7 @@ String displayDate(BuildContext context, String iso) {
   return DateFormat(pattern, 'en_US').format(DateTime.parse(iso));
 }
 
-Color paletteSeed(String id) => switch (id) {
-  'ocean' => const Color(0xFF326E83),
-  'plum' => const Color(0xFF765488),
-  'terracotta' => const Color(0xFF9B513B),
-  _ => const Color(0xFF526B5A),
-};
+Color paletteSeed(String id) => Nocturne.accent(false, id);
 
 class PersonalisationPage extends StatefulWidget {
   final Personalisation initial;
@@ -139,12 +135,14 @@ class _PersonalisationPageState extends State<PersonalisationPage> {
             children: [
               for (final v in Personalisation.palettes)
                 ChoiceChip(
-                  avatar: CircleAvatar(backgroundColor: paletteSeed(v)),
+                  avatar: CircleAvatar(
+                    backgroundColor: Nocturne.accent(Nocturne.dark(context), v),
+                  ),
                   label: Text(switch (v) {
                     'ocean' => 'Ocean',
                     'plum' => 'Plum',
                     'terracotta' => 'Terracotta',
-                    _ => 'Field Notes',
+                    _ => 'Nocturne',
                   }),
                   selected: draft.palette == v,
                   onSelected: saving

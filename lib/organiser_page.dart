@@ -4,10 +4,11 @@ import 'package:intl/intl.dart';
 import 'ledger_data.dart';
 import 'ledger_export.dart';
 import 'organiser_export.dart';
+import 'nocturne_theme.dart';
 
 const _mint = Color(0xFFC8E8D8),
     _coral = Color(0xFFF8D5C7),
-    _ink = Color(0xFF202D3A),
+    _ink = Color(0xFF252B48),
     _lilac = Color(0xFFDCD6F6),
     _ochre = Color(0xFFF0D48C);
 String _money(int paise) => NumberFormat.currency(
@@ -221,8 +222,7 @@ class _OrganiserPageState extends State<OrganiserPage> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: busy ? null : () => _edit(),
-        backgroundColor: _mint,
-        foregroundColor: _ink,
+
         icon: const Icon(Icons.add),
         label: const Text('New item'),
       ),
@@ -362,7 +362,9 @@ class _OrganiserPageState extends State<OrganiserPage> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            color: active ? _mint : null,
+                            color: active
+                                ? Nocturne.background(context, 'focus')
+                                : null,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Column(
@@ -371,7 +373,9 @@ class _OrganiserPageState extends State<OrganiserPage> {
                                 DateFormat('E').format(d),
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: active ? _ink : null,
+                                  color: active
+                                      ? Nocturne.foreground(context, 'focus')
+                                      : null,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -379,7 +383,9 @@ class _OrganiserPageState extends State<OrganiserPage> {
                                 '${d.day}',
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
-                                  color: active ? _ink : null,
+                                  color: active
+                                      ? Nocturne.foreground(context, 'focus')
+                                      : null,
                                 ),
                               ),
                               const SizedBox(height: 5),
@@ -388,7 +394,10 @@ class _OrganiserPageState extends State<OrganiserPage> {
                                 size: 5,
                                 color: count > 0
                                     ? (active
-                                          ? _ink
+                                          ? Nocturne.foreground(
+                                              context,
+                                              'focus',
+                                            )
                                           : Theme.of(context)
                                                 .colorScheme
                                                 .primary)
@@ -517,10 +526,13 @@ class _OrganiserPageState extends State<OrganiserPage> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: _colour(i.kind),
+              color: Nocturne.legacyBackground(context, _colour(i.kind)),
               borderRadius: BorderRadius.circular(9),
             ),
-            child: Icon(_icon(i.kind), color: _ink),
+            child: Icon(
+              _icon(i.kind),
+              color: Nocturne.legacyForeground(context, _colour(i.kind)),
+            ),
           ),
           title: Text(
             i.title,

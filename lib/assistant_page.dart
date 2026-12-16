@@ -1,13 +1,11 @@
+import 'package:flutter/foundation.dart' show compute;
 import 'package:material_ui/material_ui.dart';
 
+import 'assistant_context.dart';
 import 'assistant_engine.dart';
+import 'assistant_memory.dart';
 import 'ledger_data.dart';
-
-const _ink = Color(0xFF202D3A);
-const _paper = Color(0xFFF6F2E9);
-const _mint = Color(0xFFC8E8D8);
-const _ochre = Color(0xFFF0D48C);
-const _lilac = Color(0xFFDCD6F6);
+import 'report_page.dart';
 
 class AssistantPage extends StatefulWidget {
   final LedgerStore store;
@@ -18,71 +16,260 @@ class AssistantPage extends StatefulWidget {
 
 class _AssistantPageState extends State<AssistantPage> {
   final input = TextEditingController();
-  String question = '', answer = '';
+  final scroll = ScrollController();
+  final turns = <AssistantTurn>[];
+  AssistantMemory? memory;
+  bool remember = false, busy = true;
   ExpenseDraft? draft;
   String? account;
   String category = 'Other';
-  bool busy = false;
-  AssistantReport get report =>
-      AssistantReport(widget.store.snapshot, DateTime.now());
+  String status = '';
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final storage = await AssistantMemory.open();
+      final enabled = await storage.enabled();
+      final saved = enabled ? await storage.read() : <AssistantTurn>[];
+      if (!mounted) return;
+      setState(() {
+        memory = storage;
+        remember = enabled;
+        turns.addAll(saved);
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => status = 'Saved history could not be read. You can still use this session; existing history has not been erased.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   @override
   void dispose() {
     input.dispose();
+    scroll.dispose();
     super.dispose();
   }
 
-  void ask(String text) {
-    if (busy || text.trim().isEmpty) {
-      return;
-    }
-    final value = text.trim();
-    final parsed = parseExpenseCommand(value, DateTime.now());
-    setState(() {
-      question = value;
-      draft = parsed;
-      account = null;
-      category = parsed?.category ?? 'Other';
-      answer = parsed == null ? report.answer(value) : 'Review this draft. Choose the account and category, then confirm. Nothing has been saved.';
-      input.clear();
+  void bottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && scroll.hasClients) {
+        scroll.jumpTo(scroll.position.maxScrollExtent);
+      }
     });
   }
 
-  Future<void> saveDraft() async {
-    final item = draft;
-    final chosen = account;
-    if (busy || item == null || chosen == null) {
+  void append(AssistantTurn turn) {
+    turns.add(turn);
+    if (turns.length > assistantHistoryLimit) turns.removeAt(0);
+  }
+
+  Future<void> persist() async {
+    if (remember && memory != null) {
+      try {
+        await memory!.write(List.of(turns));
+      } catch (_) {
+        if (mounted) {
+          setState(
+            () => status = 'History could not be saved. Your current conversation is still visible.',
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> ask(String raw) async {
+    final q = raw.trim();
+    if (busy || q.isEmpty || q.length > assistantPromptLimit) return;
+    final item = parseExpenseCommand(q, DateTime.now());
+    final previous = turns.isEmpty ? '' : turns.last.command;
+    setState(() {
+      busy = true;
+      draft = null;
+      account = null;
+      status = '';
+      input.clear();
+    });
+    try {
+      final result = item == null
+          ? await compute(
+              answerAssistant,
+              AssistantRequest(
+                widget.store.snapshot,
+                DateTime.now(),
+                q,
+                previous,
+              ),
+            )
+          : AssistantTurn(
+              q,
+              'Expense draft ready. Choose an account and category and review before saving. Nothing has been written.',
+              '',
+            );
+      if (!mounted) return;
+      setState(() {
+        append(result);
+        draft = item;
+        category = item?.category ?? 'Other';
+      });
+      await persist();
+      bottom();
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => status = 'Could not process this question. No financial records were changed.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> changeMemory() async {
+    if (busy) return;
+    final storage = memory;
+    if (storage == null) {
+      setState(
+        () => status =
+            'History storage unavailable. Restart the assistant to retry.',
+      );
       return;
     }
+    final enable = !remember;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(
+          enable ? 'Remember conversations?' : 'Turn off saved history?',
+        ),
+        content: Text(
+          enable
+              ? 'Questions and financial answers from this session and future sessions will be kept in app-private local storage (up to 30 turns). This history is not separately encrypted or included in LifeLedger recovery archives.'
+              : 'Delete saved conversations and clear the current chat. This does not change financial records.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(enable ? 'Enable' : 'Delete and disable'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || ok != true) return;
     setState(() => busy = true);
     try {
+      if (enable) {
+        await storage.write(List.of(turns));
+      } else {
+        await storage.disable();
+      }
+      if (mounted) {
+        setState(() {
+          remember = enable;
+          if (!enable) {
+            turns.clear();
+            draft = null;
+            account = null;
+          }
+          status = '';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => status = 'Could not change history settings. Please retry.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> clear() async {
+    if (busy) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Clear conversation?'),
+        content: const Text(
+          'This removes the conversation and its saved context, not your ledger entries.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || ok != true) return;
+    setState(() => busy = true);
+    try {
+      if (remember && memory != null) await memory!.write([]);
+      if (mounted) {
+        setState(() {
+          turns.clear();
+          draft = null;
+          account = null;
+          status = '';
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => status = 'Could not clear saved history. Please retry.');
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> saveDraft() async {
+    final item = draft, chosen = account;
+    if (busy || item == null || chosen == null) return;
+    setState(() => busy = true);
+    try {
+      widget.store.requireAccount(chosen);
       final duplicate = possibleExpenseDuplicate(item, widget.store.entries);
-      final accepted = await showDialog<bool>(
+      final ok = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
+        builder: (c) => AlertDialog(
           title: Text(
             duplicate ? 'Possible duplicate expense' : 'Confirm expense',
           ),
           content: Text(
-            '${item.title}\n${assistantMoney(item.paise)} • ${item.date}\n${widget.store.accounts.firstWhere((a) => a.id == chosen).name} • $category\n\n${duplicate ? 'An expense with this date and amount already exists. Save another only if it is a separate payment.' : 'Save this expense to your local ledger?'}',
+            '${item.title}\n${assistantMoney(item.paise)} · ${item.date}\n${widget.store.accounts.firstWhere((a) => a.id == chosen).name} · $category\n\n${duplicate ? 'An expense with this date and amount already exists. Only save if this is a separate payment.' : 'Save this expense to your local ledger?'}',
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
+              onPressed: () => Navigator.pop(c, false),
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
+              onPressed: () => Navigator.pop(c, true),
               child: Text(duplicate ? 'Save separate expense' : 'Save expense'),
             ),
           ],
         ),
       );
-      if (!mounted || accepted != true) {
-        return;
-      }
+      if (!mounted || ok != true) return;
       final entry = item.entry(chosen, category);
-      // Clear the draft before writing so a failed reload cannot enable an accidental retry.
       setState(() {
         draft = null;
         account = null;
@@ -90,236 +277,312 @@ class _AssistantPageState extends State<AssistantPage> {
       await widget.store.save(entry);
       if (mounted) {
         setState(
-          () => answer =
-              'Saved ${assistantMoney(entry.paise)} expense on ${entry.date}. Check Ledger for the new entry.',
+          () => append(
+            AssistantTurn(
+              'Confirmed expense',
+              'Saved ${assistantMoney(entry.paise)} on ${entry.date}. View the entry in Ledger.',
+              '',
+            ),
+          ),
         );
+        await persist();
+        bottom();
       }
     } catch (_) {
       if (mounted) {
         setState(() {
           draft = null;
           account = null;
-          answer = 'Could not verify the save. Check Ledger before entering this expense again.';
+          status = 'Could not verify the save. Check Ledger before entering this expense again.';
         });
       }
     } finally {
-      if (mounted) {
-        setState(() => busy = false);
-      }
+      if (mounted) setState(() => busy = false);
     }
   }
 
-  Widget tile(String title, String value, Color color) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: const TextStyle(color: _ink, fontSize: 12)),
-          const SizedBox(height: 7),
-          Text(
-            value,
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
+  Widget header(ColorScheme s) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: s.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: s.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.auto_awesome, color: s.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'LIFE / SIGNAL',
+                  style: TextStyle(
+                    color: s.primary,
+                    letterSpacing: 1.6,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
+            const SizedBox(height: 12),
+            const Text(
+              'Make sense of your day.',
+              style: TextStyle(
+                fontSize: 27,
+                fontWeight: FontWeight.w700,
+                height: 1.15,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Private, rule-based analysis of your recorded finances and plans. No external AI service.',
+              style: TextStyle(color: s.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ReportingPage(
+                          store: widget.store,
+                          initialMonth: DateTime.now(),
+                        ),
+                      ),
+                    ),
+              icon: const Icon(Icons.bar_chart),
+              label: const Text('Open Reporting Studio'),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 16),
+      Wrap(
+        spacing: 7,
+        runSpacing: 6,
+        children: [
+          for (final q in [
+            'Daily briefing',
+            'Expenses this month',
+            'Compare spending',
+            'Top categories',
+            'Budget status',
+            'Priorities',
+            'Upcoming bills',
+            'Upcoming tasks',
+            'Savings goals',
+            'Account balances',
+            'Unusual spending',
+          ])
+            ActionChip(label: Text(q), onPressed: busy ? null : () => ask(q)),
+        ],
+      ),
+      const SizedBox(height: 16),
+    ],
+  );
+  Widget message(AssistantTurn t, ColorScheme s) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: s.primaryContainer,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Text(
+              t.question,
+              style: TextStyle(
+                color: s.onPrimaryContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            color: s.surfaceContainer,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: s.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'SIGNAL · RECORDED DATA',
+                style: TextStyle(
+                  color: s.primary,
+                  fontSize: 11,
+                  letterSpacing: 1.1,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SelectableText(t.answer),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+  Widget editor(ExpenseDraft item, ColorScheme s) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: s.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('REVIEW EXPENSE · NOT SAVED'),
+        const SizedBox(height: 8),
+        Text(
+          assistantMoney(item.paise),
+          style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w700),
+        ),
+        Text('${item.title} · ${item.date}'),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: account,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Choose account'),
+          items: widget.store.accounts
+              .map(
+                (a) => DropdownMenuItem(
+                  value: a.id,
+                  child: Text(a.name, overflow: TextOverflow.ellipsis),
+                ),
+              )
+              .toList(),
+          onChanged: busy ? null : (v) => setState(() => account = v),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: category,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Category'),
+          items: {
+            ...categories,
+            ...widget.store.custom,
+          }.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+          onChanged: busy
+              ? null
+              : (v) {
+                  if (v != null) setState(() => category = v);
+                },
+        ),
+        const SizedBox(height: 12),
+        FilledButton(
+          onPressed: busy || account == null ? null : saveDraft,
+          child: const Text('Review and save'),
+        ),
+        TextButton(
+          onPressed: busy
+              ? null
+              : () => setState(() {
+                  draft = null;
+                  account = null;
+                  status = 'Draft discarded. No expense was saved.';
+                }),
+          child: const Text('Discard draft'),
+        ),
+      ],
+    ),
+  );
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final item = draft;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Life / Signal'),
+        actions: [
+          IconButton(
+            tooltip: remember
+                ? 'Turn off saved chat history'
+                : 'Enable saved chat history',
+            onPressed: busy ? null : changeMemory,
+            icon: Icon(remember ? Icons.history : Icons.history_toggle_off),
+          ),
+          IconButton(
+            tooltip: 'Clear conversation',
+            onPressed: busy ? null : clear,
+            icon: const Icon(Icons.delete_outline),
           ),
         ],
       ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final r = report;
-    final item = draft;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Life / Assistant')),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
+        child: Column(
           children: [
-            const Text(
-              'A clearer day.',
-              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700),
-            ),
-            const Text('Private intelligence • runs on this device'),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: _ink,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'DAILY BRIEFING / ${r.today}',
-                    style: const TextStyle(
-                      color: _mint,
-                      fontSize: 12,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    r.answer('daily briefing'),
-                    style: const TextStyle(
-                      color: _paper,
-                      fontSize: 16,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Text(
+                remember
+                    ? 'Saved history on · local, not separately encrypted'
+                    : 'Session only · saved history off',
+                style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
               ),
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                tile('Due / overdue', '${r.due.length}', _lilac),
-                const SizedBox(width: 10),
-                tile(
-                  'Net cash flow this month',
-                  assistantMoney(r.totals.net),
-                  _mint,
-                ),
-              ],
+            Expanded(
+              child: ListView.builder(
+                controller: scroll,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                itemCount: 1 + turns.length + (item == null ? 0 : 1),
+                itemBuilder: (context, i) {
+                  if (i == 0) return header(s);
+                  if (i <= turns.length) return message(turns[i - 1], s);
+                  return editor(item!, s);
+                },
+              ),
             ),
-            const SizedBox(height: 12),
-            if (r.currentBudgets.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: _ochre,
-                  borderRadius: BorderRadius.circular(12),
+            if (busy) const LinearProgressIndicator(),
+            if (status.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 6,
                 ),
                 child: Text(
-                  '${r.currentBudgets.where((b) => r.budgetUsed(b) > b.limit).length} budgets over their recorded limits',
-                  style: const TextStyle(color: _ink),
+                  status,
+                  style: TextStyle(color: s.onSurfaceVariant),
                 ),
               ),
-            const SizedBox(height: 22),
-            const Text(
-              'Ask your ledger',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final q in [
-                  'Expenses this month',
-                  'Top categories',
-                  'Account balances',
-                  'Budget status',
-                  'Upcoming bills',
-                  'Upcoming tasks',
-                  'Unusual spending',
-                  'What is due',
-                ])
-                  ActionChip(
-                    label: Text(q),
-                    onPressed: busy ? null : () => ask(q),
+            if (item != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Sending another question discards the unsaved draft.',
+                  style: TextStyle(color: s.onSurfaceVariant, fontSize: 12),
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+              child: TextField(
+                controller: input,
+                enabled: !busy,
+                maxLength: assistantPromptLimit,
+                textInputAction: TextInputAction.send,
+                onSubmitted: ask,
+                decoration: InputDecoration(
+                  counterText: '',
+                  labelText: 'Ask LifeLedger',
+                  hintText: 'Spent 250 on lunch yesterday',
+                  suffixIcon: IconButton(
+                    tooltip: 'Send',
+                    onPressed: busy ? null : () => ask(input.text),
+                    icon: const Icon(Icons.send),
                   ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: input,
-              enabled: !busy,
-              maxLength: 240,
-              textInputAction: TextInputAction.send,
-              onSubmitted: ask,
-              decoration: InputDecoration(
-                labelText: 'Question or expense',
-                hintText: 'Spent 250 on lunch yesterday',
-                suffixIcon: IconButton(
-                  tooltip: 'Ask',
-                  onPressed: busy ? null : () => ask(input.text),
-                  icon: const Icon(Icons.arrow_forward),
                 ),
               ),
-            ),
-            if (question.isNotEmpty) ...[
-              const Divider(),
-              Text(
-                question,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 8),
-              SelectableText(answer),
-            ],
-            if (item != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                assistantMoney(item.paise),
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Text('${item.title} • ${item.date}'),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                key: ValueKey('account-$question'),
-                initialValue: account,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Choose account'),
-                items: widget.store.accounts
-                    .map(
-                      (a) => DropdownMenuItem(
-                        value: a.id,
-                        child: Text(a.name, overflow: TextOverflow.ellipsis),
-                      ),
-                    )
-                    .toList(),
-                onChanged: busy ? null : (v) => setState(() => account = v),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                key: ValueKey('category-$question'),
-                initialValue: category,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: {...categories, ...widget.store.custom}
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
-                    .toList(),
-                onChanged: busy
-                    ? null
-                    : (v) {
-                        if (v != null) {
-                          setState(() => category = v);
-                        }
-                      },
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: busy || account == null ? null : saveDraft,
-                child: Text(busy ? 'Working…' : 'Review and save'),
-              ),
-              TextButton(
-                onPressed: busy
-                    ? null
-                    : () => setState(() {
-                        input.text = question;
-                        draft = null;
-                        account = null;
-                        answer = 'Edit the command and submit again.';
-                      }),
-                child: const Text('Edit command'),
-              ),
-            ],
-            const SizedBox(height: 20),
-            const Text(
-              'Answers use recorded data, not bank connections. This is a rule-based assistant, not a language model. Questions and answers are not saved by the assistant. Review every suggested entry.',
-              style: TextStyle(fontSize: 12),
             ),
           ],
         ),

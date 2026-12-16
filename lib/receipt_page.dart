@@ -11,6 +11,7 @@ import 'receipt_model.dart';
 import 'receipt_scan.dart';
 import 'receipt_store.dart';
 import 'vault_data.dart' show VaultRepository, unsealVault;
+import 'nocturne_theme.dart';
 
 class ReceiptPage extends StatefulWidget {
   final LedgerStore store;
@@ -352,7 +353,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFC8E8D8),
+                color: Nocturne.background(context, 'receipt'),
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
@@ -360,16 +361,18 @@ class _ReceiptPageState extends State<ReceiptPage> {
                 children: [
                   Text(
                     '${rows.length} receipts',
-                    style: const TextStyle(
-                      color: Color(0xFF202D3A),
+                    style: TextStyle(
+                      color: Nocturne.foreground(context, 'receipt'),
                       fontSize: 24,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Local collection · Offline OCR',
-                    style: TextStyle(color: Color(0xFF202D3A)),
+                    style: TextStyle(
+                      color: Nocturne.foreground(context, 'receipt'),
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Wrap(
@@ -385,7 +388,10 @@ class _ReceiptPageState extends State<ReceiptPage> {
                       ),
                       OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF202D3A),
+                          foregroundColor: Nocturne.foreground(
+                            context,
+                            'receipt',
+                          ),
                         ),
                         onPressed: busy || !loaded
                             ? null

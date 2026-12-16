@@ -18,24 +18,13 @@ import 'personalisation_page.dart';
 import 'complete_page.dart';
 import 'privacy_page.dart';
 import 'automation_page.dart';
+import 'report_page.dart';
+import 'report_motion.dart';
 import 'assistant_page.dart';
+import 'nocturne_theme.dart';
 
-const ink = Color(0xFF202D3A),
-    paper = Color(0xFFF6F2E9),
-    mint = Color(0xFFC8E8D8),
-    coral = Color(0xFFF8D5C7),
-    lilac = Color(0xFFDCD6F6),
-    ochre = Color(0xFFF0D48C);
-const chartColors = [
-  Color(0xFF527D68),
-  Color(0xFFBD6045),
-  Color(0xFF7465AD),
-  Color(0xFFB08630),
-  Color(0xFF4C819A),
-  Color(0xFFB56B8C),
-  Color(0xFF64748B),
-  Color(0xFF85745B),
-];
+const ink = Color(0xFF202D3A);
+
 String money(int paise) => NumberFormat.currency(
   locale: 'en_IN',
   symbol: '₹',
@@ -141,7 +130,15 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
     try {
       await Future.wait([
         widget.store.open(),
-        Future<void>.delayed(const Duration(milliseconds: 850)),
+        Future<void>.delayed(
+          WidgetsBinding
+                  .instance
+                  .platformDispatcher
+                  .accessibilityFeatures
+                  .disableAnimations
+              ? Duration.zero
+              : const Duration(milliseconds: 480),
+        ),
       ]);
       if (mounted) {
         setState(() {
@@ -161,39 +158,8 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
     super.dispose();
   }
 
-  ThemeData theme(bool dark) {
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: paletteSeed(widget.store.personalisation.palette),
-          brightness: dark ? Brightness.dark : Brightness.light,
-        ).copyWith(
-          primary: widget.store.personalisation.palette == 'field'
-              ? (dark ? mint : ink)
-              : null,
-          surface: dark ? const Color(0xFF1C242A) : paper,
-        );
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
-      dividerColor: dark ? Colors.white24 : ink.withValues(alpha: .16),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: dark ? Colors.white10 : Colors.white54,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-      ),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surface,
-        indicatorColor: widget.store.personalisation.palette == 'field'
-            ? (dark ? Colors.white12 : mint)
-            : scheme.secondaryContainer,
-      ),
-    );
-  }
-
+  ThemeData theme(bool dark) =>
+      Nocturne.theme(dark, widget.store.personalisation.palette);
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'LifeLedger',
@@ -222,7 +188,14 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
       );
     },
     home: AnimatedSwitcher(
-      duration: const Duration(milliseconds: 250),
+      duration:
+          WidgetsBinding
+              .instance
+              .platformDispatcher
+              .accessibilityFeatures
+              .disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
       child: ready
           ? LedgerShell(
               key: const ValueKey('ledger'),
@@ -288,66 +261,8 @@ class Splash extends StatelessWidget {
   final VoidCallback retry;
   const Splash({super.key, this.error, required this.retry});
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: ink,
-    body: SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(30),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 600),
-                builder: (context, v, child) => Opacity(
-                  opacity: v,
-                  child: Transform.translate(
-                    offset: Offset(0, 12 * (1 - v)),
-                    child: child,
-                  ),
-                ),
-                child: const BrandMark(size: 92, color: paper),
-              ),
-              const SizedBox(height: 18),
-              const Text(
-                'LifeLedger',
-                style: TextStyle(
-                  color: paper,
-                  fontSize: 38,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -2,
-                ),
-              ),
-              const Text(
-                'Make room for what matters.',
-                style: TextStyle(color: mint, fontSize: 15),
-              ),
-              const SizedBox(height: 32),
-              if (error == null)
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(color: mint, strokeWidth: 2),
-                )
-              else ...[
-                const Text(
-                  'Could not open local storage.',
-                  style: TextStyle(color: paper),
-                ),
-                TextButton(
-                  onPressed: retry,
-                  child: const Text('Try again', style: TextStyle(color: mint)),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      LedgerOpening(error: error, retry: retry);
 }
 
 class LedgerShell extends StatefulWidget {
@@ -369,7 +284,19 @@ class _LedgerShellState extends State<LedgerShell> {
   DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
   String filter = 'All', query = '';
   bool busy = false;
-  List<Entry> get rows => forMonth(widget.store.entries, month);
+  List<Entry>? _cachedSource;
+  DateTime? _cachedMonth;
+  List<Entry> _cachedRows = [];
+  List<Entry> get rows {
+    final source = widget.store.entries;
+    if (!identical(_cachedSource, source) || _cachedMonth != month) {
+      _cachedSource = source;
+      _cachedMonth = month;
+      _cachedRows = forMonth(source, month);
+    }
+    return _cachedRows;
+  }
+
   void notice(String text) {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -576,6 +503,7 @@ class _LedgerShellState extends State<LedgerShell> {
 
   @override
   Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
     final titles = [
       'Overview',
       'Ledger',
@@ -585,28 +513,34 @@ class _LedgerShellState extends State<LedgerShell> {
     ].map((v) => tr(context, v)).toList();
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        surfaceTintColor: Colors.transparent,
-        toolbarHeight: 70,
+        toolbarHeight: 58,
         title: Row(
           children: [
-            BrandMark(size: 33, color: Theme.of(context).colorScheme.onSurface),
-            const SizedBox(width: 6),
+            BrandMark(size: 28, color: s.primary),
+            const SizedBox(width: 8),
             const Text(
               'LifeLedger',
-              style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -1),
-            ),
-            const Spacer(),
-            Text(
-              'LOCAL',
               style: TextStyle(
-                fontSize: 10,
-                letterSpacing: 2,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -.8,
               ),
             ),
-            const SizedBox(width: 7),
-            const Icon(Icons.circle, size: 8, color: Color(0xFF579471)),
+            const Spacer(),
+            Icon(
+              Icons.circle,
+              size: 7,
+              color: Nocturne.foreground(context, 'income'),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              'ON DEVICE',
+              style: TextStyle(
+                fontSize: 10,
+                letterSpacing: 1,
+                color: s.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
@@ -616,70 +550,47 @@ class _LedgerShellState extends State<LedgerShell> {
           children: [
             if (busy) const LinearProgressIndicator(minHeight: 2),
             Expanded(
-              child: ListView(
-                key: PageStorageKey(tab),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
-                children: [
-                  Text(
-                    titles[tab],
-                    style: const TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -1.8,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (tab != 4)
-                    MonthStrip(
-                      month: month,
-                      onChange: (delta) => setState(
-                        () => month = DateTime(month.year, month.month + delta),
-                      ),
-                    ),
-                  const SizedBox(height: 18),
-                  if (tab == 0) ...home(),
-                  if (tab == 1) ...ledger(),
-                  if (tab == 2) ...insights(),
-                  if (tab == 3) organiserLink(),
-                  receiptLink(),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 18),
-                    child: ListTile(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      tileColor: const Color(0xFFF0D48C),
-                      textColor: ink,
-                      iconColor: ink,
-                      leading: const Icon(Icons.lightbulb_outline),
-                      title: Text(
-                        tr(context, 'Life / Assistant'),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      subtitle: const Text(
-                        'Daily briefing, questions and quick expense entry',
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: busy
-                          ? null
-                          : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    AssistantPage(store: widget.store),
+              child: tab == 1
+                  ? ledgerScroll(titles[tab])
+                  : ListView(
+                      key: PageStorageKey(tab),
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      children: [
+                        Text(
+                          titles[tab],
+                          style: const TextStyle(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.1,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        if (tab != 4)
+                          MonthStrip(
+                            month: month,
+                            onChange: (delta) => setState(
+                              () => month = DateTime(
+                                month.year,
+                                month.month + delta,
                               ),
                             ),
+                          ),
+                        const SizedBox(height: 16),
+                        if (tab == 0) ...home(),
+                        if (tab == 2) ...insights(),
+                        if (tab == 3) organiserLink(),
+                        if (tab == 3)
+                          FinancePage(
+                            store: widget.store,
+                            month: month,
+                            guarded: guarded,
+                            busy: busy,
+                          ),
+                        if (tab == 4) ...settings(),
+                      ],
                     ),
-                  ),
-                  if (tab == 3)
-                    FinancePage(
-                      store: widget.store,
-                      month: month,
-                      guarded: guarded,
-                      busy: busy,
-                    ),
-                  if (tab == 4) ...settings(),
-                ],
-              ),
             ),
           ],
         ),
@@ -687,13 +598,14 @@ class _LedgerShellState extends State<LedgerShell> {
       floatingActionButton: tab < 2
           ? FloatingActionButton.extended(
               onPressed: busy ? null : () => edit(),
-              backgroundColor: mint,
-              foregroundColor: ink,
               icon: const Icon(Icons.add),
               label: Text(tr(context, 'Add entry')),
             )
           : null,
       bottomNavigationBar: NavigationBar(
+        animationDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
         destinations: [
@@ -704,6 +616,7 @@ class _LedgerShellState extends State<LedgerShell> {
           ),
           NavigationDestination(
             icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon: const Icon(Icons.receipt_long),
             label: tr(context, 'Ledger'),
           ),
           NavigationDestination(
@@ -712,10 +625,12 @@ class _LedgerShellState extends State<LedgerShell> {
           ),
           NavigationDestination(
             icon: const Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: const Icon(Icons.account_balance_wallet),
             label: tr(context, 'Plan'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.folder_open_outlined),
+            selectedIcon: const Icon(Icons.folder),
             label: tr(context, 'Data'),
           ),
         ],
@@ -745,46 +660,15 @@ class _LedgerShellState extends State<LedgerShell> {
             ),
           ),
   );
-  Widget organiserLink() => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: InkWell(
-      onTap: busy ? null : openOrganiser,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: lilac,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.calendar_today_outlined, color: ink),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr(context, 'Life / Organiser'),
-                    style: const TextStyle(
-                      color: ink,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 17,
-                    ),
-                  ),
-                  Text(
-                    '${widget.store.organiser.where((i) => i.dueBy(dateKey(DateTime.now()))).length} due or overdue · Tasks, bills & notes',
-                    style: const TextStyle(color: ink, fontSize: 12),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.arrow_forward, color: ink),
-          ],
-        ),
-      ),
-    ),
+  Widget organiserLink() => NocturneLink(
+    title: tr(context, 'Life / Organiser'),
+    subtitle:
+        '${widget.store.organiser.where((i) => i.dueBy(dateKey(DateTime.now()))).length} due or overdue · Tasks, bills & notes',
+    role: 'plan',
+    icon: Icons.calendar_today_outlined,
+    onTap: busy ? null : openOrganiser,
   );
+
   Widget reminderCard() {
     final now = DateTime.now();
     final today = dateKey(now);
@@ -828,45 +712,72 @@ class _LedgerShellState extends State<LedgerShell> {
   List<Widget> home() {
     final t = Totals.of(rows);
     return [
-      Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Text(
-          widget.store.personalisation.greeting(DateTime.now()),
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+      Text(
+        widget.store.personalisation.greeting(DateTime.now()),
+        style: TextStyle(
+          fontSize: 15,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
-      if (widget.store.personalisation.showReminders) reminderCard(),
+      const SizedBox(height: 12),
       SummaryPanel(totals: t),
-      const SizedBox(height: 18),
-      organiserLink(),
-      Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: ListTile(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-          tileColor: const Color(0xFFC8E8D8),
-          textColor: ink,
-          iconColor: ink,
-          leading: const Icon(Icons.show_chart),
-          title: Text(
-            tr(context, 'Life / Outlook'),
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          subtitle: const Text(
-            'Forecasts, spending trends and savings scenarios',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: busy
-              ? null
-              : () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => PredictivePage(store: widget.store),
-                  ),
+      const SizedBox(height: 22),
+      const SectionLabel('Your workspace', 'Manage the essentials'),
+      NocturneLink(
+        title: 'Life / Studio',
+        subtitle: 'Cash flow · Reports · Excel & PDF',
+        role: 'focus',
+        icon: Icons.bar_chart_rounded,
+        onTap: busy
+            ? null
+            : () => Navigator.of(context).push(
+                reportRoute(
+                  ReportingPage(store: widget.store, initialMonth: month),
                 ),
-        ),
+              ),
       ),
-
+      organiserLink(),
+      NocturneLink(
+        title: tr(context, 'Life / Outlook'),
+        subtitle: 'Forecasts, spending trends and savings scenarios',
+        role: 'income',
+        icon: Icons.show_chart,
+        onTap: busy
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PredictivePage(store: widget.store),
+                ),
+              ),
+      ),
+      NocturneLink(
+        title: tr(context, 'Life / Assistant'),
+        subtitle: 'Daily briefing and quick expense entry',
+        role: 'focus',
+        icon: Icons.lightbulb_outline,
+        onTap: busy
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AssistantPage(store: widget.store),
+                ),
+              ),
+      ),
+      NocturneLink(
+        title: tr(context, 'Receipts / Scan & history'),
+        subtitle: 'Camera, gallery and local receipt collection',
+        role: 'receipt',
+        icon: Icons.receipt_long_outlined,
+        onTap: busy
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ReceiptPage(store: widget.store),
+                ),
+              ),
+      ),
+      const SizedBox(height: 12),
+      if (widget.store.personalisation.showReminders) reminderCard(),
       if (widget.store.personalisation.showMix) ...[
         const SectionLabel('Spending mix', 'Selected month'),
         CategoryMix(rows: rows),
@@ -900,54 +811,81 @@ class _LedgerShellState extends State<LedgerShell> {
     ];
   }
 
-  List<Widget> ledger() {
+  Widget ledgerScroll(String title) {
+    final term = query.toLowerCase();
     final filtered = rows
         .where(
           (e) =>
               (filter == 'All' || (filter == 'Income') == e.income) &&
-              '${e.title} ${e.category}'.toLowerCase().contains(
-                query.toLowerCase(),
-              ),
+              '${e.title} ${e.category}'.toLowerCase().contains(term),
         )
         .toList();
-    return [
-      TextFormField(
-        initialValue: query,
-        onChanged: (s) => setState(() => query = s),
-        decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
-          hintText: tr(context, 'Find an entry'),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 8,
-        children: ['All', 'Expense', 'Income']
-            .map(
-              (s) => ChoiceChip(
-                label: Text(tr(context, s)),
-                selected: filter == s,
-                onSelected: (_) => setState(() => filter = s),
+    return ListView.builder(
+      key: const PageStorageKey<int>(1),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      itemCount: filtered.length + 1,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1.8,
+                ),
               ),
-            )
-            .toList(),
-      ),
-      const SizedBox(height: 12),
-      Text('${filtered.length} entries'),
-      if (filtered.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 35),
-          child: Text('No matching entries.'),
-        )
-      else
-        ...filtered.map(
-          (e) => EntryTile(
-            entry: e,
-            onEdit: () => edit(e),
-            onDelete: () => delete(e),
-          ),
-        ),
-    ];
+              const SizedBox(height: 12),
+              MonthStrip(
+                month: month,
+                onChange: (delta) => setState(
+                  () => month = DateTime(month.year, month.month + delta),
+                ),
+              ),
+              const SizedBox(height: 18),
+              TextFormField(
+                initialValue: query,
+                onChanged: (s) => setState(() => query = s),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: tr(context, 'Find an entry'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: ['All', 'Expense', 'Income']
+                    .map(
+                      (s) => ChoiceChip(
+                        label: Text(tr(context, s)),
+                        selected: filter == s,
+                        onSelected: (_) => setState(() => filter = s),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 12),
+              Text('${filtered.length} entries'),
+              if (filtered.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 35),
+                  child: Text('No matching entries.'),
+                ),
+            ],
+          );
+        }
+        final e = filtered[index - 1];
+        return EntryTile(
+          key: ValueKey(e.id ?? e),
+          entry: e,
+          onEdit: () => edit(e),
+          onDelete: () => delete(e),
+        );
+      },
+    );
   }
 
   List<Widget> insights() {
@@ -956,6 +894,19 @@ class _LedgerShellState extends State<LedgerShell> {
       forMonth(widget.store.entries, DateTime(month.year, month.month - 1)),
     );
     return [
+      NocturneLink(
+        title: 'Life / Studio',
+        subtitle: 'Interactive reports · Excel · PDF',
+        role: 'focus',
+        icon: Icons.bar_chart_rounded,
+        onTap: busy
+            ? null
+            : () => Navigator.of(context).push(
+                reportRoute(
+                  ReportingPage(store: widget.store, initialMonth: month),
+                ),
+              ),
+      ),
       SummaryPanel(totals: t),
       const SizedBox(height: 18),
       organiserLink(),
@@ -1119,7 +1070,7 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V2.2.0 • Background Automation'),
+    const Text('V2.3.1 • Nocturne'),
     const SizedBox(height: 8),
     const Text(
       'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',
@@ -1132,27 +1083,39 @@ class MonthStrip extends StatelessWidget {
   final ValueChanged<int> onChange;
   const MonthStrip({super.key, required this.month, required this.onChange});
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      IconButton(
-        tooltip: 'Previous month',
-        onPressed: () => onChange(-1),
-        icon: const Icon(Icons.chevron_left),
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: s.surfaceContainer,
+        border: Border.all(color: s.outlineVariant),
+        borderRadius: BorderRadius.circular(14),
       ),
-      Expanded(
-        child: Text(
-          monthLabel(month),
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
-        ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Previous month',
+            onPressed: () => onChange(-1),
+            icon: const Icon(Icons.chevron_left),
+          ),
+          Icon(Icons.calendar_today_outlined, size: 16, color: s.primary),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              monthLabel(month),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Next month',
+            onPressed: () => onChange(1),
+            icon: const Icon(Icons.chevron_right),
+          ),
+        ],
       ),
-      IconButton(
-        tooltip: 'Next month',
-        onPressed: () => onChange(1),
-        icon: const Icon(Icons.chevron_right),
-      ),
-    ],
-  );
+    );
+  }
 }
 
 class SectionLabel extends StatelessWidget {
@@ -1188,102 +1151,163 @@ class SummaryPanel extends StatelessWidget {
   final Totals totals;
   const SummaryPanel({super.key, required this.totals});
   @override
-  Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(18),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Container(
-          color: ink,
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final amount = totals.income + totals.expense;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: s.surfaceContainer,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: s.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Text(
-                tr(context, 'NET CASH FLOW / MONTH'),
-                style: const TextStyle(
-                  color: mint,
-                  fontSize: 11,
-                  letterSpacing: 1.8,
-                ),
+              Icon(
+                Icons.account_balance_wallet_outlined,
+                size: 19,
+                color: s.primary,
               ),
-              const SizedBox(height: 12),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
+              const SizedBox(width: 8),
+              Expanded(
                 child: Text(
-                  money(totals.net),
-                  style: const TextStyle(
-                    color: paper,
+                  tr(context, 'NET CASH FLOW / MONTH'),
+                  style: TextStyle(
+                    fontSize: 11,
+                    letterSpacing: 1,
+                    color: s.onSurfaceVariant,
                     fontWeight: FontWeight.w700,
-                    fontSize: 42,
-                    letterSpacing: -2,
                   ),
                 ),
               ),
-              const SizedBox(height: 9),
-              Text(
-                tr(context, 'Recorded income minus expenses'),
-                style: const TextStyle(color: paper, fontSize: 12),
+            ],
+          ),
+          const SizedBox(height: 14),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              money(totals.net),
+              style: TextStyle(
+                color: s.onSurface,
+                fontSize: 40,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -1.8,
+              ),
+            ),
+          ),
+          const SizedBox(height: 5),
+          Text(
+            tr(context, 'Recorded income minus expenses'),
+            style: TextStyle(fontSize: 12, color: s.onSurfaceVariant),
+          ),
+          const SizedBox(height: 18),
+          if (amount > 0)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                height: 9,
+                child: Row(
+                  children: [
+                    if (totals.income > 0)
+                      Expanded(
+                        flex: math.max(
+                          1,
+                          (totals.income / amount * 1000).round(),
+                        ),
+                        child: ColoredBox(
+                          color: Nocturne.foreground(context, 'income'),
+                        ),
+                      ),
+                    if (totals.expense > 0)
+                      Expanded(
+                        flex: math.max(
+                          1,
+                          (totals.expense / amount * 1000).round(),
+                        ),
+                        child: ColoredBox(
+                          color: Nocturne.foreground(context, 'expense'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _Metric(
+                  'Money in',
+                  totals.income,
+                  'income',
+                  Icons.south_west,
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: _Metric(
+                  'Money out',
+                  totals.expense,
+                  'expense',
+                  Icons.north_east,
+                ),
               ),
             ],
           ),
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: _Metric('Money in', totals.income, mint, Icons.south_west),
-            ),
-            Expanded(
-              child: _Metric(
-                'Money out',
-                totals.expense,
-                coral,
-                Icons.north_east,
-              ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }
 
 class _Metric extends StatelessWidget {
-  final String label;
+  final String label, role;
   final int value;
-  final Color color;
   final IconData icon;
-  const _Metric(this.label, this.value, this.color, this.icon);
+  const _Metric(this.label, this.value, this.role, this.icon);
   @override
-  Widget build(BuildContext context) => Container(
-    color: color,
-    padding: const EdgeInsets.all(14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: ink, size: 18),
-        const SizedBox(height: 5),
-        Text(
-          tr(context, label),
-          style: const TextStyle(color: ink, fontSize: 12),
-        ),
-        const SizedBox(height: 4),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            money(value),
-            style: const TextStyle(
-              color: ink,
-              fontSize: 19,
-              fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) {
+    final fg = Nocturne.foreground(context, role);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Nocturne.background(context, role),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: fg, size: 18),
+          const SizedBox(height: 6),
+          Text(
+            tr(context, label),
+            style: TextStyle(
+              color: fg,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              money(value),
+              style: TextStyle(
+                color: fg,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class CategoryMix extends StatelessWidget {
@@ -1311,7 +1335,11 @@ class CategoryMix extends StatelessWidget {
                 items.length,
                 (i) => Expanded(
                   flex: math.max(1, (items[i].value / total * 10000).round()),
-                  child: Container(color: chartColors[i % chartColors.length]),
+                  child: Container(
+                    color: Nocturne.chart(
+                      Nocturne.dark(context),
+                    )[i % Nocturne.chart(Nocturne.dark(context)).length],
+                  ),
                 ),
               ),
             ),
@@ -1327,7 +1355,9 @@ class CategoryMix extends StatelessWidget {
                 Container(
                   width: 10,
                   height: 10,
-                  color: chartColors[i % chartColors.length],
+                  color: Nocturne.chart(
+                    Nocturne.dark(context),
+                  )[i % Nocturne.chart(Nocturne.dark(context)).length],
                 ),
                 const SizedBox(width: 9),
                 Expanded(child: Text(tr(context, items[i].key))),
@@ -1383,8 +1413,8 @@ class DailyBars extends StatelessWidget {
                           : math.max(2.0, values[i] / peak * 110),
                       decoration: BoxDecoration(
                         color: values[i] == peak && peak > 0
-                            ? chartColors[1]
-                            : chartColors[0],
+                            ? Nocturne.chart(Nocturne.dark(context))[1]
+                            : Nocturne.chart(Nocturne.dark(context))[0],
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(3),
                         ),
@@ -1441,52 +1471,59 @@ class EntryTile extends StatelessWidget {
     required this.onDelete,
   });
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: entry.income ? mint : coral,
-            borderRadius: BorderRadius.circular(9),
+  Widget build(BuildContext context) {
+    final role = entry.income ? 'income' : 'expense';
+    final fg = Nocturne.foreground(context, role);
+    return Column(
+      children: [
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 2,
+            vertical: 3,
           ),
-          child: Icon(
-            entry.income ? Icons.south_west : Icons.north_east,
-            color: ink,
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Nocturne.background(context, role),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(
+              entry.income ? Icons.south_west : Icons.north_east,
+              color: fg,
+            ),
           ),
+          title: Text(
+            entry.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(
+            '${tr(context, entry.category)} · ${displayDate(context, entry.date)}',
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${entry.income ? '+' : '−'}${money(entry.paise)}',
+                style: TextStyle(color: fg, fontWeight: FontWeight.w700),
+              ),
+              PopupMenuButton<String>(
+                onSelected: (s) => s == 'edit' ? onEdit() : onDelete(),
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                ],
+              ),
+            ],
+          ),
+          onTap: onEdit,
         ),
-        title: Text(
-          entry.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Text(
-          '${tr(context, entry.category)} · ${displayDate(context, entry.date)}',
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${entry.income ? '+' : '−'}${money(entry.paise)}',
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            PopupMenuButton<String>(
-              onSelected: (s) => s == 'edit' ? onEdit() : onDelete(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'edit', child: Text('Edit')),
-                PopupMenuItem(value: 'delete', child: Text('Delete')),
-              ],
-            ),
-          ],
-        ),
-        onTap: onEdit,
-      ),
-      const Divider(height: 1),
-    ],
-  );
+        const Divider(height: 1),
+      ],
+    );
+  }
 }
 
 class EntryEditor extends StatefulWidget {
@@ -1779,8 +1816,16 @@ class MonthComparison extends StatelessWidget {
       children: [
         const SectionLabel('Month over month', 'Expense comparison'),
         for (final item in [
-          ('Previous month', previous.expense, chartColors[2]),
-          ('Selected month', current.expense, chartColors[1]),
+          (
+            'Previous month',
+            previous.expense,
+            Nocturne.chart(Nocturne.dark(context))[2],
+          ),
+          (
+            'Selected month',
+            current.expense,
+            Nocturne.chart(Nocturne.dark(context))[1],
+          ),
         ]) ...[
           Row(
             children: [

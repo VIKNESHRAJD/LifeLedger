@@ -2,19 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import 'ledger_data.dart';
+import 'nocturne_theme.dart';
 
 String _money(int n) => NumberFormat.currency(
   locale: 'en_IN',
   symbol: '₹',
   decimalDigits: 2,
 ).format(n / 100);
-const _colors = [
-  Color(0xff527D68),
-  Color(0xffBD6045),
-  Color(0xff7465AD),
-  Color(0xffB08630),
-  Color(0xff4C819A),
-];
 
 class FinancePage extends StatefulWidget {
   final LedgerStore store;
@@ -33,6 +27,7 @@ class FinancePage extends StatefulWidget {
 }
 
 class _FinancePageState extends State<FinancePage> {
+  List<Color> get _colors => Nocturne.chart(Nocturne.dark(context));
   LedgerStore get s => widget.store;
   String get month => dateKey(widget.month).substring(0, 7);
   int section = 0;

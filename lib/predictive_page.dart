@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ledger_data.dart';
 import 'predictive_engine.dart';
+import 'nocturne_theme.dart';
 
-const _ink = Color(0xFF202D3A);
+const _ink = Color(0xFF252B48);
 const _paper = Color(0xFFF6F2E9);
 const _mint = Color(0xFFC8E8D8);
 const _ochre = Color(0xFFF0D48C);
@@ -28,22 +29,33 @@ class PredictivePage extends StatelessWidget {
       ],
     ),
   );
-  Widget forecastTile(String label, Estimate? e, Color color) => Container(
+  Widget forecastTile(
+    BuildContext context,
+    String label,
+    Estimate? e,
+    Color color,
+  ) => Container(
     margin: const EdgeInsets.only(bottom: 8),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: color,
+      color: Nocturne.legacyBackground(context, color),
       borderRadius: BorderRadius.circular(14),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: _ink, fontSize: 13)),
+        Text(
+          label,
+          style: TextStyle(
+            color: Nocturne.legacyForeground(context, color),
+            fontSize: 13,
+          ),
+        ),
         const SizedBox(height: 6),
         Text(
           e == null ? 'Not enough history' : forecastMoney(e.centre),
-          style: const TextStyle(
-            color: _ink,
+          style: TextStyle(
+            color: Nocturne.legacyForeground(context, color),
             fontSize: 25,
             fontWeight: FontWeight.w700,
           ),
@@ -51,7 +63,10 @@ class PredictivePage extends StatelessWidget {
         if (e != null)
           Text(
             'Historical range: ${forecastMoney(e.low)} to ${forecastMoney(e.high)}',
-            style: const TextStyle(color: _ink, fontSize: 12),
+            style: TextStyle(
+              color: Nocturne.legacyForeground(context, color),
+              fontSize: 12,
+            ),
           ),
       ],
     ),
@@ -166,9 +181,9 @@ class PredictivePage extends StatelessWidget {
               '${r.training.length} consecutive recorded months available. Check that your ledger is complete.',
             ),
             const SizedBox(height: 10),
-            forecastTile('Expected expenses', r.nextExpense, _coral),
-            forecastTile('Expected income', r.nextIncome, _mint),
-            forecastTile('Expected net cash flow', r.nextNet, _lilac),
+            forecastTile(context, 'Expected expenses', r.nextExpense, _coral),
+            forecastTile(context, 'Expected income', r.nextIncome, _mint),
+            forecastTile(context, 'Expected net cash flow', r.nextNet, _lilac),
             Text(
               mae == null
                   ? 'Historical forecast error needs at least four consecutive recorded months.'

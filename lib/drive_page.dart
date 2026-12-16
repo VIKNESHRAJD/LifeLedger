@@ -479,7 +479,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF202D3A),
+                  color: const Color(0xFF252B48),
                   borderRadius: BorderRadius.circular(18),
                 ),
                 child: Column(
