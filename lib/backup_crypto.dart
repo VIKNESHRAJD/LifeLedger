@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
 
+import 'security_policy.dart';
+
 const backupIterations = 600000;
 const encryptedBackupFormat = 'LifeLedgerEncrypted';
 final _aad = utf8.encode(
@@ -44,12 +46,14 @@ Future<String> _encrypt(List<String> args) async {
 }
 
 bool isEncryptedBackup(String source) {
+  checkEncryptedEnvelope(source);
   final m = jsonDecode(source);
   return m is Map && m['format'] == encryptedBackupFormat;
 }
 
 Future<String> _decrypt(List<String> args) async {
   try {
+    checkEncryptedEnvelope(args[0]);
     final m = jsonDecode(args[0]);
     if (m is! Map ||
         m['format'] != encryptedBackupFormat ||
@@ -57,7 +61,24 @@ Future<String> _decrypt(List<String> args) async {
         m['iterations'] != backupIterations) {
       throw const FormatException('Unsupported encrypted backup');
     }
-    List<int> bytes(String key) => base64Decode(m[key] as String);
+    List<int> bytes(String key) {
+      final int? exact = switch (key) {
+        'salt' => 16,
+        'nonce' => 12,
+        'tag' => 16,
+        _ => null,
+      };
+      final value = m[key];
+      if (!validBackupField(
+        value,
+        exact ?? backupPlaintextLimit,
+        exactBytes: exact,
+      )) {
+        throw const FormatException('Invalid encrypted backup field');
+      }
+      return base64Decode(value as String);
+    }
+
     final salt = bytes('salt'),
         nonce = bytes('nonce'),
         tag = bytes('tag'),

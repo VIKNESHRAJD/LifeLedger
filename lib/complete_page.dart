@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'backup_crypto.dart';
 import 'complete_backup.dart';
+import 'app_security.dart';
 import 'ledger_data.dart';
 import 'ledger_export.dart';
 import 'receipt_store.dart';
@@ -114,7 +115,19 @@ class _CompletePageState extends State<CompletePage> {
     final ok = await confirm(
       'Replace all current finance and organiser records with ${bundle.ledger.entries.length} entries; merge ${bundle.receipts.length} receipt images without deleting unrelated receipts; restore display preferences. Export your current data first. Legacy archives and device lock are unchanged. The two databases cannot be restored atomically.',
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted) {
+      return;
+    }
+    if (widget.store.appLock) {
+      final authorized = await authenticateDevice();
+      if (!mounted) {
+        return;
+      }
+      if (!authorized) {
+        notice('Device authentication unsuccessful. No recovery changes made.');
+        return;
+      }
+    }
     // Receipts first so ledger links do not point to missing images on success.
     await repo.merge(bundle.receipts);
     try {
@@ -192,7 +205,7 @@ class _CompletePageState extends State<CompletePage> {
               child: SelectableText(status),
             ),
           const Divider(height: 32),
-          const Text('V2.0.0 • Complete Edition — release candidate'),
+          const Text('V2.1.0 • Advanced Security'),
           const Text(
             'Local databases and ordinary Excel exports are not separately encrypted. Keep verified encrypted recovery copies before updating or changing signing keys.',
           ),

@@ -20,6 +20,45 @@ class MainActivity : FlutterFragmentActivity() {
     private val openCode = 4212
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/privacy").setMethodCallHandler { call, result ->
+            if (call.method != "status") {
+                result.notImplemented()
+            } else {
+                try {
+                    val keyguard = getSystemService(android.content.Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+                    result.success(mapOf(
+                        "deviceSecure" to keyguard.isDeviceSecure,
+                        "secureWindow" to ((window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE) != 0),
+                        "backupDisabled" to ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_ALLOW_BACKUP) == 0),
+                        "cleartextBlocked" to (if (android.os.Build.VERSION.SDK_INT >= 23) !android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted else null)
+                    ))
+                } catch (e: Exception) {
+                    result.error("PRIVACY_STATUS", "Privacy status unavailable", null)
+                }
+            }
+        }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/reminders").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "enable" -> {
+                        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4204)
+                            result.success("Permission requested. After granting it, tap Enable again.")
+                        } else if (!DailyReviewReceiver.allowed(this)) {
+                            result.success("Notifications are disabled. Enable them in Android Settings first.")
+                        } else {
+                            DailyReviewReceiver.enable(this)
+                            result.success("Daily review enabled for approximately 9 AM. Android may delay it.")
+                        }
+                    }
+                    "disable" -> { DailyReviewReceiver.disable(this); result.success("Daily review disabled.") }
+                    "status" -> result.success(if (DailyReviewReceiver.enabled(this)) "Daily review enabled; notifications allowed: " + DailyReviewReceiver.allowed(this) else "Daily review disabled.")
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) { result.error("REMINDER", e.message, null) }
+        }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/documents").setMethodCallHandler { call, result ->
             if (pending != null) { result.error("BUSY", "A file dialog is already open", null); return@setMethodCallHandler }
             try {

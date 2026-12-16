@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
-    <application android:dataExtractionRules="@xml/lifeledger_backup_rules" android:fullBackupContent="false" android:allowBackup="false"
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <application android:networkSecurityConfig="@xml/lifeledger_network_security" android:usesCleartextTraffic="false" android:dataExtractionRules="@xml/lifeledger_backup_rules" android:fullBackupContent="false" android:allowBackup="false"
         android:label="LifeLedger"
         android:name="${applicationName}"
         android:icon="@drawable/lifeledger_mark">
@@ -31,6 +34,14 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+    <receiver android:name="com.vikneshraj.vikneshrajd.DailyReviewReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
