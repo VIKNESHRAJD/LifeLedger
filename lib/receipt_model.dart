@@ -5,7 +5,7 @@ import 'package:cryptography/cryptography.dart';
 import 'ledger_data.dart';
 
 class ReceiptDetails {
-  final String merchant, date, category, number, payment;
+  final String merchant, date, category, number, payment, gstin, tax, items;
   final int paise;
   const ReceiptDetails({
     required this.merchant,
@@ -14,6 +14,9 @@ class ReceiptDetails {
     required this.category,
     this.number = '',
     this.payment = '',
+    this.gstin = '',
+    this.tax = '',
+    this.items = '',
   });
   Map<String, Object> toMap() => {
     'merchant': merchant,
@@ -22,11 +25,14 @@ class ReceiptDetails {
     'category': category,
     'number': number,
     'payment': payment,
+    if (gstin.isNotEmpty) 'gstin': gstin,
+    if (tax.isNotEmpty) 'tax': tax,
+    if (items.isNotEmpty) 'items': items,
   };
   factory ReceiptDetails.fromMap(Map m) {
-    String optional(String key) {
+    String optional(String key, [int limit = 120]) {
       final v = m[key] ?? '';
-      if (v is! String || v.length > 120) {
+      if (v is! String || v.length > limit) {
         throw const FormatException('Invalid receipt field');
       }
       return v;
@@ -39,6 +45,9 @@ class ReceiptDetails {
       category: checkedText(m['category'], 40),
       number: optional('number'),
       payment: optional('payment'),
+      gstin: optional('gstin', 15),
+      tax: optional('tax', 40),
+      items: optional('items', 2000),
     );
   }
 }
@@ -56,7 +65,7 @@ class ReceiptSuggestion {
 }
 
 String normalReceipt(String s) =>
-    s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9\u0B80-\u0BFF]'), '');
 Future<String> receiptHash(List<int> bytes) async =>
     base64UrlEncode((await Sha256().hash(bytes)).bytes);
 bool possibleReceiptDuplicate(ReceiptDetails a, ReceiptDetails b) =>

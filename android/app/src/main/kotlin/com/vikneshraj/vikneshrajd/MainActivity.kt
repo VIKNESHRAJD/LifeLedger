@@ -20,6 +20,30 @@ class MainActivity : FlutterFragmentActivity() {
     private val openCode = 4212
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/receipt_ocr").setMethodCallHandler { call, result ->
+            if (call.method == "recognize") ReceiptOcr.recognize(this, call.arguments as? ByteArray, result)
+            else result.notImplemented()
+        }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/report_pdf").setMethodCallHandler { call, result ->
+            if (call.method != "generate") {
+                result.notImplemented()
+            } else {
+                val arguments = call.arguments as? Map<*, *>
+                if (arguments == null) {
+                    result.error("REPORT", "Invalid report arguments", null)
+                } else {
+                    Thread {
+                        try {
+                            val bytes = ReportPdf.generate(arguments)
+                            runOnUiThread { result.success(bytes) }
+                        } catch (e: Exception) {
+                            runOnUiThread { result.error("REPORT", "Unable to generate report", null) }
+                        }
+                    }.start()
+                }
+            }
+        }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/automation").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {

@@ -10,14 +10,18 @@ import 'package:path_provider/path_provider.dart';
 import 'ledger_data.dart';
 import 'receipt_model.dart';
 import 'receipt_store.dart';
+import 'receipt_intelligence.dart';
 
 class ReceiptScan {
   final Uint8List bytes;
-  final String extension, text;
-  const ReceiptScan(this.bytes, this.extension, this.text);
+  final String extension, text, message;
+  const ReceiptScan(this.bytes, this.extension, this.text, [this.message = '']);
 }
 
-Future<ReceiptScan?> scanImage(ImageSource? source) async {
+Future<ReceiptScan?> scanImage(
+  ImageSource? source, {
+  bool tamil = false,
+}) async {
   final picker = ImagePicker();
   XFile? file;
   if (source == null) {
@@ -57,6 +61,36 @@ Future<ReceiptScan?> scanImage(ImageSource? source) async {
     if (!jpg && !png) {
       throw const FormatException('Choose a JPEG or PNG image');
     }
+    if (tamil) {
+      try {
+        final text =
+            await const MethodChannel('lifeledger/receipt_ocr')
+                .invokeMethod<String>('recognize', bytes) ??
+            '';
+        return ReceiptScan(
+          bytes,
+          jpg ? 'jpg' : 'png',
+          text,
+          text.trim().isEmpty
+              ? 'No text recognised. Enter details manually.'
+              : 'Tamil + English OCR. Review every field.',
+        );
+      } on PlatformException catch (e) {
+        return ReceiptScan(
+          bytes,
+          jpg ? 'jpg' : 'png',
+          '',
+          e.message ?? 'Tamil OCR failed. Enter details manually.',
+        );
+      } on MissingPluginException {
+        return ReceiptScan(
+          bytes,
+          jpg ? 'jpg' : 'png',
+          '',
+          'Tamil OCR unavailable. Enter details manually.',
+        );
+      }
+    }
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
       final text = await recognizer.processImage(
@@ -64,9 +98,19 @@ Future<ReceiptScan?> scanImage(ImageSource? source) async {
       );
       return ReceiptScan(bytes, jpg ? 'jpg' : 'png', text.text);
     } on PlatformException {
-      return ReceiptScan(bytes, jpg ? 'jpg' : 'png', '');
+      return ReceiptScan(
+        bytes,
+        jpg ? 'jpg' : 'png',
+        '',
+        'English OCR unavailable. Enter details manually.',
+      );
     } on MissingPluginException {
-      return ReceiptScan(bytes, jpg ? 'jpg' : 'png', '');
+      return ReceiptScan(
+        bytes,
+        jpg ? 'jpg' : 'png',
+        '',
+        'English OCR unavailable. Enter details manually.',
+      );
     } finally {
       try {
         await recognizer.close();
@@ -102,23 +146,52 @@ class ReceiptReview extends StatefulWidget {
 
 class _ReceiptReviewState extends State<ReceiptReview> {
   final form = GlobalKey<FormState>();
-  late final TextEditingController merchant, date, amount, number, payment;
-  late String category;
+  final merchant = TextEditingController(),
+      date = TextEditingController(),
+      amount = TextEditingController(),
+      number = TextEditingController(),
+      payment = TextEditingController(),
+      gstin = TextEditingController(),
+      tax = TextEditingController(),
+      items = TextEditingController(),
+      raw = TextEditingController();
+  String category = 'Other';
   @override
   void initState() {
     super.initState();
-    final s = extractReceipt(widget.scan.text);
-    merchant = TextEditingController(text: s.merchant);
-    date = TextEditingController(text: s.date);
-    amount = TextEditingController(text: s.amount);
-    number = TextEditingController(text: s.number);
-    payment = TextEditingController(text: s.payment);
-    category = s.category;
+    raw.text = widget.scan.text;
+    apply();
+  }
+
+  void apply() {
+    final r = inspectInvoice(raw.text);
+    final s = r.details;
+    merchant.text = s.merchant;
+    date.text = s.date;
+    amount.text = s.amount;
+    number.text = s.number;
+    payment.text = s.payment;
+    gstin.text = r.gstin;
+    tax.text = r.tax;
+    items.text = r.items.length > 2000 ? r.items.substring(0, 2000) : r.items;
+    category = {...categories, ...widget.custom}.contains(s.category)
+        ? s.category
+        : 'Other';
   }
 
   @override
   void dispose() {
-    for (final c in [merchant, date, amount, number, payment]) {
+    for (final c in [
+      merchant,
+      date,
+      amount,
+      number,
+      payment,
+      gstin,
+      tax,
+      items,
+      raw,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -134,115 +207,232 @@ class _ReceiptReviewState extends State<ReceiptReview> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Receipt / Review')),
-    body: SafeArea(
-      child: Form(
-        key: form,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            const Text(
-              'Check the details.',
-              style: TextStyle(fontSize: 30, fontWeight: FontWeight.w700),
-            ),
-            const Text(
-              'OCR is a suggestion, not a verified transaction. Fill in any missing fields. INR receipts only.',
-            ),
-            const SizedBox(height: 16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.memory(
-                widget.scan.bytes,
-                height: 210,
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: merchant,
-              maxLength: 120,
-              decoration: const InputDecoration(labelText: 'Merchant'),
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Enter merchant' : null,
-            ),
-            TextFormField(
-              controller: date,
-              decoration: const InputDecoration(labelText: 'Date (YYYY-MM-DD)'),
-              validator: validDate,
-            ),
-            TextFormField(
-              controller: amount,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: const InputDecoration(
-                labelText: 'Total (INR)',
-                prefixText: '₹ ',
-              ),
-              validator: (v) =>
-                  parsePaise(v ?? '') == null ? 'Enter a positive total' : null,
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: {...categories, ...widget.custom}.contains(category)
-                  ? category
-                  : 'Other',
-              decoration: const InputDecoration(labelText: 'Category'),
-              items: {
-                ...categories,
-                ...widget.custom,
-              }.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-              onChanged: (v) => setState(() => category = v!),
-            ),
-            TextFormField(
-              controller: number,
-              maxLength: 120,
-              decoration: const InputDecoration(
-                labelText: 'Invoice number (optional)',
-              ),
-            ),
-            TextFormField(
-              controller: payment,
-              maxLength: 120,
-              decoration: const InputDecoration(
-                labelText: 'Payment method (optional)',
-              ),
-            ),
-            ExpansionTile(
-              title: const Text('Recognised text'),
-              children: [
-                SelectableText(
-                  widget.scan.text.isEmpty
-                      ? 'No text recognised. Enter details manually.'
-                      : widget.scan.text,
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Review receipt')),
+      body: SafeArea(
+        child: Form(
+          key: form,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            children: [
+              const Text(
+                'Make it accurate.',
+                style: TextStyle(
+                  fontSize: 34,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -1.4,
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: () {
-                if (form.currentState!.validate()) {
-                  Navigator.pop(
-                    context,
-                    ReceiptDetails(
-                      merchant: merchant.text.trim(),
-                      date: date.text.trim(),
-                      paise: parsePaise(amount.text)!,
-                      category: category,
-                      number: number.text.trim(),
-                      payment: payment.text.trim(),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.scan.message.isEmpty
+                    ? 'Check every suggestion before saving.'
+                    : widget.scan.message,
+                style: TextStyle(color: s.onSurfaceVariant),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                decoration: BoxDecoration(
+                  color: s.surfaceContainer,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                padding: const EdgeInsets.all(12),
+                child: Image.memory(
+                  widget.scan.bytes,
+                  height: 210,
+                  fit: BoxFit.contain,
+                  cacheWidth: 1000,
+                  errorBuilder: (_, _, _) =>
+                      const Text('Image preview unavailable'),
+                ),
+              ),
+              const SizedBox(height: 20),
+              ExpansionTile(
+                title: const Text('Recognised text / OCR'),
+                subtitle: const Text('Edit text and extract again if needed'),
+                children: [
+                  TextField(
+                    controller: raw,
+                    maxLines: 8,
+                    maxLength: 24000,
+                    decoration: const InputDecoration(
+                      hintText: 'Recognised text',
                     ),
-                  );
-                }
-              },
-              icon: const Icon(Icons.lock_outline),
-              label: const Text('Save receipt'),
-            ),
-          ],
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                          title: const Text('Replace suggestions?'),
+                          content: const Text(
+                            'This will replace the current form values using the edited OCR text.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(c, false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              onPressed: () => Navigator.pop(c, true),
+                              child: const Text('Extract'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true && mounted) {
+                        setState(apply);
+                      }
+                    },
+                    child: const Text('Extract again'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Transaction',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: merchant,
+                maxLength: 120,
+                decoration: const InputDecoration(labelText: 'Merchant'),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Enter merchant' : null,
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: date,
+                decoration: const InputDecoration(
+                  labelText: 'Date (YYYY-MM-DD)',
+                ),
+                validator: validDate,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: amount,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Total (INR)',
+                  prefixText: '₹ ',
+                ),
+                validator: (v) => parsePaise(v ?? '') == null
+                    ? 'Enter a positive total'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                key: ValueKey(category),
+                initialValue: category,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: {...categories, ...widget.custom}
+                    .map((v) => DropdownMenuItem(value: v, child: Text(v)))
+                    .toList(),
+                onChanged: (v) => setState(() => category = v!),
+              ),
+              const SizedBox(height: 22),
+              const Text(
+                'Invoice details',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: number,
+                maxLength: 120,
+                decoration: const InputDecoration(
+                  labelText: 'Invoice number (optional)',
+                ),
+              ),
+              TextFormField(
+                controller: payment,
+                maxLength: 120,
+                decoration: const InputDecoration(
+                  labelText: 'Payment method (optional)',
+                ),
+              ),
+              TextFormField(
+                controller: gstin,
+                maxLength: 15,
+                decoration: const InputDecoration(
+                  labelText: 'GSTIN (optional)',
+                ),
+                validator: (v) =>
+                    v == null ||
+                        v.trim().isEmpty ||
+                        RegExp(
+                          r'^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$',
+                        ).hasMatch(v.trim().toUpperCase())
+                    ? null
+                    : 'Check GSTIN format',
+              ),
+              TextFormField(
+                controller: tax,
+                maxLength: 40,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Total tax (optional)',
+                  prefixText: '₹ ',
+                ),
+                validator: (v) =>
+                    v == null ||
+                        v.trim().isEmpty ||
+                        v.trim() == '0' ||
+                        v.trim() == '0.00' ||
+                        parsePaise(v.trim()) != null
+                    ? null
+                    : 'Check tax amount',
+              ),
+              TextFormField(
+                controller: items,
+                maxLength: 2000,
+                maxLines: 5,
+                decoration: const InputDecoration(
+                  labelText: 'Candidate item lines (optional)',
+                  helperText: 'Review or remove incorrect lines.',
+                ),
+              ),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                onPressed: () {
+                  if (form.currentState!.validate()) {
+                    Navigator.pop(
+                      context,
+                      ReceiptDetails(
+                        merchant: merchant.text.trim(),
+                        date: date.text.trim(),
+                        paise: parsePaise(amount.text)!,
+                        category: category,
+                        number: number.text.trim(),
+                        payment: payment.text.trim(),
+                        gstin: gstin.text.trim().toUpperCase(),
+                        tax: tax.text.trim(),
+                        items: items.text.trim(),
+                      ),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.check),
+                label: const Text('Save receipt'),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Saving a receipt does not create a financial transaction.',
+                style: TextStyle(color: s.onSurfaceVariant),
+              ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 Future<Entry?> chooseReceiptExpense(

@@ -25,6 +25,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
   List<StoredReceipt> rows = [];
   bool busy = false, loaded = false, legacy = false;
   String search = '', status = '';
+  bool tamil = false;
   @override
   void initState() {
     super.initState();
@@ -100,7 +101,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
       ) ??
       false;
   Future<void> scan(ImageSource? source) async => run(() async {
-    final result = await scanImage(source);
+    final result = await scanImage(source, tamil: tamil);
     if (!mounted) {
       return;
     }
@@ -183,6 +184,9 @@ class _ReceiptPageState extends State<ReceiptPage> {
               Text('${d.date} • ₹${(d.paise / 100).toStringAsFixed(2)}'),
               Text('${d.category} • ${d.payment}'),
               if (d.number.isNotEmpty) Text('Invoice: ${d.number}'),
+              if (d.gstin.isNotEmpty) Text('GSTIN: ${d.gstin}'),
+              if (d.tax.isNotEmpty) Text('Tax: ₹${d.tax}'),
+              if (d.items.isNotEmpty) SelectableText(d.items),
             ],
           ),
         ),
@@ -340,7 +344,7 @@ class _ReceiptPageState extends State<ReceiptPage> {
           padding: const EdgeInsets.all(20),
           children: [
             const Text(
-              'Keep the details.',
+              'Receipt library',
               style: TextStyle(
                 fontSize: 32,
                 fontWeight: FontWeight.w700,
@@ -348,13 +352,13 @@ class _ReceiptPageState extends State<ReceiptPage> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text('Scan, review and save. No vault or passphrase needed.'),
+            const Text('Scan privately. Review the details. Save when ready.'),
             const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Nocturne.background(context, 'receipt'),
-                borderRadius: BorderRadius.circular(18),
+                color: Theme.of(context).colorScheme.surfaceContainer,
+                borderRadius: BorderRadius.circular(24),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -375,6 +379,16 @@ class _ReceiptPageState extends State<ReceiptPage> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Tamil + English'),
+                    subtitle: Text(
+                      tamil ? 'Offline bilingual OCR' : 'Fast English OCR',
+                    ),
+                    value: tamil,
+                    onChanged: busy ? null : (v) => setState(() => tamil = v),
+                  ),
+                  const SizedBox(height: 12),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,

@@ -561,9 +561,9 @@ class _LedgerShellState extends State<LedgerShell> {
                         Text(
                           titles[tab],
                           style: const TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1.1,
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -1.4,
                           ),
                         ),
                         const SizedBox(height: 14),
@@ -1070,7 +1070,7 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V2.3.1 • Nocturne'),
+    const Text('V2.5.0 • Aperture'),
     const SizedBox(height: 8),
     const Text(
       'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',
@@ -1155,37 +1155,35 @@ class SummaryPanel extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     final amount = totals.income + totals.expense;
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         color: s.surfaceContainer,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: s.outlineVariant),
+        borderRadius: BorderRadius.circular(26),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
-                Icons.account_balance_wallet_outlined,
-                size: 19,
-                color: s.primary,
-              ),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   tr(context, 'NET CASH FLOW / MONTH'),
                   style: TextStyle(
-                    fontSize: 11,
-                    letterSpacing: 1,
                     color: s.onSurfaceVariant,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: .5,
                   ),
                 ),
               ),
+              Icon(
+                Icons.account_balance_wallet_outlined,
+                color: s.onSurfaceVariant,
+                size: 20,
+              ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -1193,23 +1191,23 @@ class SummaryPanel extends StatelessWidget {
               money(totals.net),
               style: TextStyle(
                 color: s.onSurface,
-                fontSize: 40,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1.8,
+                fontSize: 44,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -2,
               ),
             ),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 6),
           Text(
             tr(context, 'Recorded income minus expenses'),
-            style: TextStyle(fontSize: 12, color: s.onSurfaceVariant),
+            style: TextStyle(color: s.onSurfaceVariant, fontSize: 13),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 22),
           if (amount > 0)
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: SizedBox(
-                height: 9,
+                height: 7,
                 child: Row(
                   children: [
                     if (totals.income > 0)
@@ -1236,8 +1234,9 @@ class SummaryPanel extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: _Metric(
@@ -1247,7 +1246,12 @@ class SummaryPanel extends StatelessWidget {
                   Icons.south_west,
                 ),
               ),
-              const SizedBox(width: 9),
+              Container(
+                width: 1,
+                height: 54,
+                color: s.outlineVariant,
+                margin: const EdgeInsets.symmetric(horizontal: 14),
+              ),
               Expanded(
                 child: _Metric(
                   'Money out',
@@ -1272,40 +1276,39 @@ class _Metric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = Nocturne.foreground(context, role);
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Nocturne.background(context, role),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: fg, size: 18),
-          const SizedBox(height: 6),
-          Text(
-            tr(context, label),
-            style: TextStyle(
-              color: fg,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              money(value),
-              style: TextStyle(
-                color: fg,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(icon, color: fg, size: 16),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                tr(context, label),
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            money(value),
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

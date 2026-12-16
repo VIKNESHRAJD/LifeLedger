@@ -1,28 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Nocturne: distinct surface levels and semantic, theme-aware accents.
+/// Aperture: true black and neutral elevated surfaces; retains saved palette identifiers.
 abstract final class Nocturne {
   static bool dark(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark;
-  static const canvasDark = Color(0xFF101117);
-  static const surfaceDark = Color(0xFF191B25);
-  static const raisedDark = Color(0xFF222532);
-  static const inkDark = Color(0xFFF2F3FA);
-  static const mutedDark = Color(0xFFB0B6CA);
-  static const canvasLight = Color(0xFFF5F6FA);
+  static const canvasDark = Color(0xFF000000);
+  static const surfaceDark = Color(0xFF121212);
+  static const raisedDark = Color(0xFF1C1C1E);
+  static const inkDark = Color(0xFFF5F5F7);
+  static const mutedDark = Color(0xFFB0B0B5);
+  static const canvasLight = Color(0xFFF5F5F7);
   static const surfaceLight = Color(0xFFFFFFFF);
-  static const inkLight = Color(0xFF222538);
-  static const mutedLight = Color(0xFF565E73);
-  static const violetDark = Color(0xFFBBA9FF);
-  static const violetLight = Color(0xFF5946B2);
+  static const inkLight = Color(0xFF1D1D1F);
+  static const mutedLight = Color(0xFF56565B);
+  static const violetDark = Color(0xFFA8C7FF);
+  static const violetLight = Color(0xFF0058B8);
   static const tealDark = Color(0xFF6EDDC1);
   static const tealLight = Color(0xFF126B57);
   static const coralDark = Color(0xFFFFA69C);
   static const coralLight = Color(0xFFAA4339);
   static const goldDark = Color(0xFFF4CF87);
   static const goldLight = Color(0xFF80590F);
-  static const blueDark = Color(0xFF9BC4FF);
-  static const blueLight = Color(0xFF285E9D);
+  static const blueDark = Color(0xFF70D7E8);
+  static const blueLight = Color(0xFF006478);
   static Color accent(bool dark, String palette) => switch (palette) {
     'ocean' => dark ? blueDark : blueLight,
     'plum' => dark ? const Color(0xFFE0AAED) : const Color(0xFF864497),
@@ -40,8 +40,8 @@ abstract final class Nocturne {
     'income' => dark ? const Color(0xFF19362F) : const Color(0xFFE0F5EE),
     'expense' => dark ? const Color(0xFF3B272D) : const Color(0xFFFBE9E7),
     'plan' => dark ? const Color(0xFF382F25) : const Color(0xFFFFF1D6),
-    'receipt' => dark ? const Color(0xFF22324A) : const Color(0xFFE5EEFC),
-    _ => dark ? const Color(0xFF302947) : const Color(0xFFEDE8FC),
+    'receipt' => dark ? const Color(0xFF132D34) : const Color(0xFFE0F3F6),
+    _ => dark ? const Color(0xFF1B2C46) : const Color(0xFFE7F0FF),
   };
   static Color foreground(BuildContext context, String role) =>
       tone(dark(context), role);
@@ -63,9 +63,9 @@ abstract final class Nocturne {
   static Color panel(BuildContext context) =>
       Theme.of(context).colorScheme.surfaceContainer;
   static Color hero(BuildContext context) =>
-      dark(context) ? const Color(0xFF24283C) : const Color(0xFF252B48);
-  static const heroText = Color(0xFFF4F3FF);
-  static const heroMuted = Color(0xFFCCD1E5);
+      dark(context) ? const Color(0xFF1C1C1E) : const Color(0xFF1D1D1F);
+  static const heroText = Color(0xFFF5F5F7);
+  static const heroMuted = Color(0xFFD1D1D6);
   static List<Color> chart(bool dark) => dark
       ? const [
           tealDark,
@@ -104,7 +104,7 @@ abstract final class Nocturne {
     final canvas = dark ? canvasDark : canvasLight;
     final on = dark ? inkDark : inkLight;
     final muted = dark ? mutedDark : mutedLight;
-    final border = dark ? const Color(0xFF3B4052) : const Color(0xFFD9DDEA);
+    final border = dark ? const Color(0xFF333336) : const Color(0xFFE0E0E4);
     final scheme =
         ColorScheme.fromSeed(
           seedColor: primary,
@@ -130,10 +130,10 @@ abstract final class Nocturne {
           surfaceContainerLowest: canvas,
           surfaceContainerLow: surface,
           surfaceContainer: surface,
-          surfaceContainerHigh: dark ? raisedDark : const Color(0xFFEDF0F7),
+          surfaceContainerHigh: dark ? raisedDark : const Color(0xFFECECEF),
           surfaceContainerHighest: dark
-              ? const Color(0xFF2C3040)
-              : const Color(0xFFE4E8F2),
+              ? const Color(0xFF2C2C2E)
+              : const Color(0xFFE5E5EA),
           outline: muted,
           outlineVariant: border,
           surfaceTint: Colors.transparent,
@@ -160,10 +160,7 @@ abstract final class Nocturne {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         margin: const EdgeInsets.only(bottom: 10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: border),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
@@ -182,7 +179,7 @@ abstract final class Nocturne {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        height: 70,
+        height: 64,
         backgroundColor: surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -263,10 +260,7 @@ class NocturneLink extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 9),
       child: Material(
         color: s.surfaceContainer,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: s.outlineVariant),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
@@ -279,7 +273,7 @@ class NocturneLink extends StatelessWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     color: Nocturne.background(context, role),
-                    borderRadius: BorderRadius.circular(13),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(icon, color: Nocturne.foreground(context, role)),
                 ),
