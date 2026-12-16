@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -8,6 +7,7 @@ import 'package:http/http.dart' as http;
 
 import 'backup_crypto.dart';
 import 'drive_backup.dart';
+import 'drive_diagnostics.dart';
 import 'ledger_data.dart';
 import 'ledger_export.dart';
 import 'vault_data.dart';
@@ -25,7 +25,8 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
   final _vault = VaultRepository();
   GoogleSignInAccount? account;
   List<DriveBackup> history = [];
-  bool busy = false, foreground = true, loaded = false;
+  bool busy = false, foreground = true, loaded = false, driveReady = false;
+  String connectionStage = 'Connect';
   int interval = 0;
   String? _sessionPassword;
   Timer? _timer;
@@ -113,11 +114,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           _stop();
-          status = e is DriveFailure
-              ? e.message
-              : e is FormatException
-              ? e.message
-              : 'Operation could not finish. Check network, account setup, and passphrase; refresh history before retrying.';
+          status = driveErrorMessage(e, connectionStage);
         });
       }
     } finally {
@@ -127,34 +124,78 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
     }
   }
 
-  Future<T> _api<T>(Future<T> Function(DriveBackupApi) work) async {
-    final user = account;
-    if (user == null) {
-      throw const DriveFailure('Connect your Google account first.');
+  // Interactive Android account selection and consent can temporarily pause Flutter.
+  // Only this connection flow waits for resume; ordinary backup actions still require foreground.
+  Future<void> _afterGoogleUi() async {
+    for (var i = 0; mounted && !foreground && i < 30; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    final authorization = await user.authorizationClient.authorizationForScopes(
-      const [driveScope],
-    );
-    if (authorization == null) {
-      throw const DriveFailure(
-        'Drive consent is missing. Disconnect and connect again.',
-      );
-    }
+    _requireActive();
+  }
+
+  Future<T> _withToken<T>(
+    GoogleSignInAccount user,
+    String token,
+    Future<T> Function(DriveBackupApi) work,
+  ) async {
     _requireActive();
     final client = http.Client();
     try {
-      return await work(DriveBackupApi(client, authorization.accessToken));
+      return await work(DriveBackupApi(client, token));
+    } on DriveFailure catch (e) {
+      if (e.statusCode == 401) {
+        // Never retry an upload or a restore automatically.
+        try {
+          await user.authorizationClient.clearAuthorizationToken(
+            accessToken: token,
+          );
+        } catch (_) {
+          /* preserve original failure */
+        }
+        if (mounted) {
+          setState(() {
+            driveReady = false;
+            history = [];
+          });
+        }
+      }
+      rethrow;
     } finally {
       client.close();
     }
   }
 
-  Future<void> connect() => run(() async {
-    if (driveClientId.isEmpty) {
+  Future<T> _api<T>(Future<T> Function(DriveBackupApi) work) async {
+    final user = account;
+    if (user == null || !driveReady) {
+      throw const DriveFailure('Connect and verify Drive access first.');
+    }
+    final authorization = await user.authorizationClient.authorizationForScopes(
+      const [driveScope],
+    );
+    if (authorization == null) {
+      if (mounted) {
+        setState(() {
+          driveReady = false;
+          history = [];
+        });
+      }
       throw const DriveFailure(
-        'Google OAuth client is not configured in this APK. Manual file-picker backups still work. See the installation guide.',
+        'Drive consent is missing or expired. Tap Retry Drive access.',
       );
     }
+    return _withToken(user, authorization.accessToken, work);
+  }
+
+  Future<void> connect() => run(() async {
+    connectionStage = 'Build configuration';
+    if (!validDriveClientId(driveClientId)) {
+      throw const DriveFailure(
+        'LL-OAUTH-01: Web OAuth client ID missing or invalid in this APK. Rebuild with build_drive_apk.sh. Manual backups still work.',
+      );
+    }
+    connectionStage = 'Google initialization';
+    message('Initializing Google sign-in…');
     _initialization ??= _google.initialize(serverClientId: driveClientId);
     try {
       await _initialization;
@@ -162,32 +203,55 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
       _initialization = null;
       rethrow;
     }
+    _requireActive();
     if (!_google.supportsAuthenticate()) {
       throw const DriveFailure(
-        'This Android device does not support Google sign-in.',
+        'Google sign-in is unavailable on this device. Check Google Play services.',
       );
     }
-    final user = await _google.authenticate();
-    final granted = await user.authorizationClient.authorizationForScopes(
-      const [driveScope],
-    );
-    if (granted == null) {
-      await user.authorizationClient.authorizeScopes(const [driveScope]);
-    }
-    _requireActive();
+    connectionStage = 'Account selection';
+    message('Select your Google account…');
+    final user = account ?? await _google.authenticate();
+    await _afterGoogleUi();
     setState(() {
       account = user;
+      driveReady = false;
       history = [];
     });
-    await _refresh();
+    connectionStage = 'Drive consent';
+    message('Checking Drive permission…');
+    final granted =
+        await user.authorizationClient.authorizationForScopes(const [
+          driveScope,
+        ]) ??
+        await user.authorizationClient.authorizeScopes(const [driveScope]);
+    await _afterGoogleUi();
+    connectionStage = 'Drive API connection';
+    message('Verifying access to your private Drive folder…');
+    // Use the token returned by the actual consent flow, not a second lookup.
+    final rows = await _withToken(
+      user,
+      granted.accessToken,
+      (api) => api.list(),
+    );
+    if (mounted) {
+      setState(() {
+        driveReady = true;
+        history = rows;
+        status = 'Connected. ${rows.length} encrypted cloud archive(s).';
+      });
+    }
+    connectionStage = 'Backup operation';
   });
   Future<void> disconnect() => run(() async {
     _stop();
     // Clear local UI even if sign-out fails; remote archives are not deleted.
     setState(() {
       account = null;
+      driveReady = false;
       history = [];
     });
+    connectionStage = 'Sign out';
     await _google.signOut();
     message(
       'Signed out. Existing Drive archives remain in your Google account.',
@@ -324,7 +388,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
     final ok = await saveDocument(
       row.filename,
       'application/json',
-      Uint8List.fromList(utf8.encode(envelope)),
+      utf8.encode(envelope),
     );
     if (ok) {
       message('Encrypted recovery copy exported.');
@@ -358,7 +422,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
       if (existing != null) {
         _requireActive();
         final current = await password(
-          'Current local vault passphrase',
+          'Current legacy archive passphrase',
           creating: false,
         );
         if (current == null || !active) {
@@ -369,7 +433,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
       _requireActive();
       if (!await confirm(
         'Restore legacy document archive?',
-        'Restore ${docs.length} documents and replace the stored legacy archive? The restored vault will use the archive’s original passphrase. Finance and organiser records are unchanged. Back up your current legacy archive first.',
+        'Restore ${docs.length} documents and replace the stored legacy archive? The restored legacy archive will use the archive’s original passphrase. Finance and organiser records are unchanged. Back up your current legacy archive first.',
       )) {
         return;
       }
@@ -387,7 +451,8 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
   String when(DateTime date) => date.toLocal().toString().substring(0, 16);
   @override
   Widget build(BuildContext context) {
-    final linked = account != null;
+    final linked = driveReady && account != null;
+    final signedIn = account != null;
     final latest = latestOf(history, BackupKind.ledger);
     final vaultLatest = latestOf(history, BackupKind.vault);
     return PopScope(
@@ -430,7 +495,7 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      linked ? account!.email : 'Not connected',
+                      signedIn ? account!.email : 'Not connected',
                       style: const TextStyle(
                         color: Color(0xFFF6F2E9),
                         fontSize: 20,
@@ -454,17 +519,34 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
                 ),
               ),
               const SizedBox(height: 12),
+              Text(
+                linked
+                    ? 'Drive API verified'
+                    : signedIn
+                    ? 'Account selected; Drive access not verified'
+                    : 'Google account not selected',
+              ),
+              Text(
+                validDriveClientId(driveClientId)
+                    ? 'Web client ID present in this build (not proof of valid registration).'
+                    : 'Web client ID missing or malformed. Rebuild with build_drive_apk.sh.',
+              ),
               if (!linked)
                 FilledButton.icon(
                   onPressed: busy ? null : connect,
                   icon: const Icon(Icons.cloud_outlined),
-                  label: const Text('Connect Google account'),
-                )
-              else
+                  label: Text(
+                    signedIn ? 'Retry Drive access' : 'Connect Google account',
+                  ),
+                ),
+              if (signedIn)
                 OutlinedButton(
                   onPressed: busy ? null : disconnect,
                   child: const Text('Disconnect account'),
                 ),
+              const Text(
+                'If sign-in fails: check Android package and signing SHA-1, Web client ID, Drive API and test-user access. No client secret is needed.',
+              ),
               if (busy) const LinearProgressIndicator(),
               const SizedBox(height: 8),
               Text(status),
@@ -480,7 +562,6 @@ class _DrivePageState extends State<DrivePage> with WidgetsBindingObserver {
                 subtitle: const Text('New encrypted snapshot'),
                 onTap: busy || !linked ? null : backupLedger,
               ),
-
               const Divider(height: 32),
               const Text(
                 'Backup schedule',

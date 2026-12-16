@@ -15,6 +15,7 @@ import 'receipt_page.dart';
 import 'drive_page.dart';
 import 'predictive_page.dart';
 import 'personalisation_page.dart';
+import 'complete_page.dart';
 import 'assistant_page.dart';
 
 const ink = Color(0xFF202D3A),
@@ -975,6 +976,21 @@ class _LedgerShellState extends State<LedgerShell> {
   List<Widget> settings() => [
     ListTile(
       contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.shield_outlined),
+      title: const Text('Recovery & reminders'),
+      subtitle: const Text('Complete encrypted backup and daily review'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: busy
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => CompletePage(store: widget.store),
+              ),
+            ),
+    ),
+    const Divider(),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.tune),
       title: Text(tr(context, 'Personalisation')),
       subtitle: Text(tr(context, 'Make LifeLedger yours.')),
@@ -1073,7 +1089,7 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V1.9.0 • Personalisation'),
+    const Text('V2.0.1 • Stability'),
     const SizedBox(height: 8),
     const Text(
       'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',

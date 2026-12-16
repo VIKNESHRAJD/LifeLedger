@@ -63,7 +63,8 @@ DateTime? latestOf(List<DriveBackup> rows, BackupKind kind) {
 
 class DriveFailure implements Exception {
   final String message;
-  const DriveFailure(this.message);
+  final int? statusCode;
+  const DriveFailure(this.message, {this.statusCode});
   @override
   String toString() => message;
 }
@@ -140,20 +141,57 @@ class DriveBackupApi {
     return out.takeBytes();
   }
 
-  void _success(http.StreamedResponse r) {
+  Future<void> _success(http.StreamedResponse r) async {
     if (r.statusCode >= 200 && r.statusCode < 300) {
       return;
     }
-    throw DriveFailure(switch (r.statusCode) {
-      401 => 'Google authorization expired. Reconnect Drive.',
-      403 => 'Drive access denied or quota reached. Check consent and storage.',
-      429 => 'Drive is rate limiting requests. Try again later.',
-      _ => 'Drive request failed (HTTP ${r.statusCode}). Try again.',
-    });
+    String? reason;
+    try {
+      final payload = jsonDecode(utf8.decode(await _bytes(r, 64 * 1024)));
+      if (payload is Map && payload['error'] is Map) {
+        final error = payload['error'] as Map;
+        final errors = error['errors'];
+        if (errors is List && errors.isNotEmpty && errors.first is Map) {
+          final value = (errors.first as Map)['reason'];
+          if (value is String) {
+            reason = value;
+          }
+        }
+        final details = error['details'];
+        if (details is List) {
+          for (final detail in details) {
+            if (detail is Map &&
+                detail['reason'] is String &&
+                detail['reason'] == 'SERVICE_DISABLED') {
+              reason = 'SERVICE_DISABLED';
+            }
+          }
+        }
+      }
+    } catch (_) {
+      /* Do not display arbitrary server response bodies. */
+    }
+    final message = switch (r.statusCode) {
+      401 =>
+        'LL-DRIVE-401: Authorization expired or revoked. Retry Drive access.',
+      403 => switch (reason) {
+        'accessNotConfigured' || 'SERVICE_DISABLED' => 'LL-DRIVE-403-API: Enable Google Drive API in the same OAuth project.',
+        'insufficientPermissions' || 'insufficientFilePermissions' => 'LL-DRIVE-403-SCOPE: Drive permission denied. Disconnect and reconnect with the appdata scope.',
+        'storageQuotaExceeded' =>
+          'LL-DRIVE-403-STORAGE: Google Drive storage is full.',
+        'rateLimitExceeded' || 'userRateLimitExceeded' =>
+          'LL-DRIVE-403-RATE: Drive rate limit reached. Try again later.',
+        _ => 'LL-DRIVE-403: Access denied. Check Drive API, consent, account restrictions and quotas.',
+      },
+      429 => 'LL-DRIVE-429: Drive is rate limiting requests. Try again later.',
+      _ =>
+        'LL-DRIVE-${r.statusCode}: Drive request failed. Refresh history before retrying.',
+    };
+    throw DriveFailure(message, statusCode: r.statusCode);
   }
 
   Future<Map<String, dynamic>> _object(http.StreamedResponse r) async {
-    _success(r);
+    await _success(r);
     final value = jsonDecode(utf8.decode(await _bytes(r, 2 * 1024 * 1024)));
     if (value is! Map<String, dynamic>) {
       throw const DriveFailure('Unexpected Drive response.');
@@ -179,7 +217,7 @@ class DriveBackupApi {
           }),
         ),
       );
-      final files = result['files'];
+      final files = result['files'] ?? const <Object>[];
       if (files is! List) {
         throw const DriveFailure('Invalid Drive history.');
       }
@@ -227,7 +265,7 @@ class DriveBackupApi {
       },
       body: metadata,
     );
-    _success(init);
+    await _success(init);
     final location = Uri.tryParse(init.headers['location'] ?? '');
     await _bytes(init, 64 * 1024);
     if (location == null ||
@@ -268,7 +306,7 @@ class DriveBackupApi {
       'GET',
       _uri('/drive/v3/files/${row.id}', {'alt': 'media'}),
     );
-    _success(r);
+    await _success(r);
     final bytes = await _bytes(r, maxDriveBackupBytes);
     if (bytes.length != row.size) {
       throw const DriveFailure(
