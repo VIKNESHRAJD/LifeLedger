@@ -180,7 +180,7 @@ abstract final class Nocturne {
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 64,
-        backgroundColor: surface,
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         indicatorColor: tint(dark, 'focus'),

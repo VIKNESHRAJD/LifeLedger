@@ -20,6 +20,80 @@ class MainActivity : FlutterFragmentActivity() {
     private val openCode = 4212
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MeridianPdf.register(flutterEngine.dartExecutor.binaryMessenger)
+        SeleneBridge.register(this, flutterEngine.dartExecutor.binaryMessenger)
+        AetherVault.register(flutterEngine.dartExecutor.binaryMessenger)
+        io.flutter.plugin.common.MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/luna").setMethodCallHandler { call, result ->
+            if (android.os.Build.VERSION.SDK_INT < 23) {
+                result.error("LUNA_UNSUPPORTED", "Secure Luna storage requires Android 6 or later", null)
+            } else {
+                try {
+                    when (call.method) {
+                        "read" -> result.success(LunaVault.read(this))
+                        "write" -> {
+                            val raw = call.arguments as? String ?: throw IllegalArgumentException("Expected journal data")
+                            LunaVault.write(this, raw)
+                            result.success(null)
+                        }
+                        "clear" -> {
+                            LunaVault.clear(this)
+                            result.success(null)
+                        }
+                        else -> result.notImplemented()
+                    }
+                } catch (e: Exception) {
+                    result.error("LUNA_STORAGE", "Secure cycle storage operation failed", null)
+                }
+            }
+        }
+
+        io.flutter.plugin.common.MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/moments").setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "status" -> result.success(MomentsReminderReceiver.status(this))
+                    "update" -> {
+                        val active = call.argument<Boolean>("enabled") ?: false
+                        val hour = call.argument<Number>("hour")?.toInt() ?: 20
+                        val minute = call.argument<Number>("minute")?.toInt() ?: 0
+                        result.success(MomentsReminderReceiver.update(this, active, hour, minute))
+                    }
+                    "permission" -> {
+                        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED &&
+                            shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)) {
+                            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4311)
+                        } else if (android.os.Build.VERSION.SDK_INT >= 26) {
+                            startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
+                        } else {
+                            startActivity(android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                android.net.Uri.parse("package:" + packageName)))
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("MOMENTS_REMINDER", "Could not update daily reminder", null)
+            }
+        }
+
+        io.flutter.plugin.common.MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/scholar_reminders").setMethodCallHandler { call, result ->
+            if (call.method != "update") { result.notImplemented() }
+            else {
+                try {
+                    val due = call.argument<Number>("due")?.toLong() ?: 0L
+                    val done = call.argument<Boolean>("done") ?: false
+                    val message = ScholarReminderReceiver.update(this, call.argument<String>("id") ?: "", due, call.argument<String>("repeat") ?: "Never", done)
+                    if (!done && due > System.currentTimeMillis() && android.os.Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 4290)
+                    }
+                    result.success(message)
+                } catch (e: Exception) { result.error("SCHOLAR_REMINDER", "Unable to schedule task reminder", null) }
+            }
+        }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "lifeledger/receipt_ocr").setMethodCallHandler { call, result ->
             if (call.method == "recognize") ReceiptOcr.recognize(this, call.arguments as? ByteArray, result)
             else result.notImplemented()

@@ -128,30 +128,7 @@ class _PersonalisationPageState extends State<PersonalisationPage> {
                 ? 'முகப்பு மற்றும் முக்கிய கட்டுப்பாடுகள் தமிழில். சில விரிவான திரைகள் ஆங்கிலத்தில் இருக்கும்.'
                 : 'Tamil translates the main interface; some detailed screens remain in English.',
           ),
-          heading('Appearance'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final v in Personalisation.palettes)
-                ChoiceChip(
-                  avatar: CircleAvatar(
-                    backgroundColor: Nocturne.accent(Nocturne.dark(context), v),
-                  ),
-                  label: Text(switch (v) {
-                    'ocean' => 'Ocean',
-                    'plum' => 'Plum',
-                    'terracotta' => 'Terracotta',
-                    _ => 'Nocturne',
-                  }),
-                  selected: draft.palette == v,
-                  onSelected: saving
-                      ? null
-                      : (_) =>
-                            setState(() => draft = draft.copyWith(palette: v)),
-                ),
-            ],
-          ),
+
           heading('Text size'),
           Wrap(
             spacing: 8,
@@ -227,7 +204,9 @@ class _PersonalisationPageState extends State<PersonalisationPage> {
             onPressed: saving
                 ? null
                 : () => setState(() {
-                    draft = const Personalisation();
+                    draft = const Personalisation().copyWith(
+                      palette: draft.palette,
+                    );
                     name.clear();
                   }),
             child: Text(t('Reset to defaults')),

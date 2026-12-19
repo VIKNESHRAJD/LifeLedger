@@ -92,7 +92,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(find.text('Unlock LifeLedger'), findsOneWidget);
-    expect(find.text('Overview'), findsNothing);
+    expect(find.text('Today'), findsNothing);
   });
   testWidgets(
     'Locked screen offers authentication and shows failure without ledger',

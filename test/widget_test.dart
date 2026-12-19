@@ -72,9 +72,14 @@ void main() {
     await tester.pumpWidget(LifeLedgerApp(store: store));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Today'), findsNWidgets(2));
     expect(find.text('Add entry'), findsOneWidget);
-    await tester.tap(find.text('Ledger'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('Money'),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Find an entry'), findsOneWidget);
   });

@@ -85,7 +85,7 @@ void main() {
     );
     expect(
       book['Overview'].cell(CellIndex.indexByString('B3')).value,
-      DoubleCellValue(125.5),
+      const DoubleCellValue(125.5),
     );
   });
   test('Analytics workbook preserves receipt references', () {

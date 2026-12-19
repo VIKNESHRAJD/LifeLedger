@@ -1,0 +1,64 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:vikneshrajd/finance_studio_model.dart';
+import 'package:vikneshrajd/ledger_data.dart';
+
+void main() {
+  test('financial year begins in April', () {
+    expect(
+      dateKey(StudioRange.preset('Financial year', DateTime(2026, 2, 1)).start),
+      '2025-04-01',
+    );
+    expect(
+      dateKey(StudioRange.preset('Financial year', DateTime(2026, 4, 1)).start),
+      '2026-04-01',
+    );
+  });
+  test('statement filters by inclusive dates, account and search', () {
+    const rows = [
+      Entry(
+        title: 'Books',
+        category: 'Education',
+        date: '2026-10-01',
+        paise: 25000,
+        income: false,
+        accountId: 'a',
+      ),
+      Entry(
+        title: 'Books',
+        category: 'Education',
+        date: '2026-12-18',
+        paise: 10000,
+        income: false,
+        accountId: 'a',
+      ),
+      Entry(
+        title: 'Books',
+        category: 'Education',
+        date: '2026-12-19',
+        paise: 10000,
+        income: false,
+        accountId: 'a',
+      ),
+      Entry(
+        title: 'Books',
+        category: 'Education',
+        date: '2026-11-01',
+        paise: 10000,
+        income: false,
+        accountId: 'b',
+      ),
+    ];
+    final filtered = StudioRange.preset(
+      'Last 3 months',
+      DateTime(2026, 12, 18),
+    ).select(rows, account: 'a', search: 'BOOKS');
+    expect(filtered.length, 2);
+    expect(Totals.of(filtered).expense, 35000);
+  });
+  test('CSV exact decimals and spreadsheet injection defense', () {
+    expect(studioDecimal(-105), '-1.05');
+    expect(studioCsvCell('=1+1'), '"\'=1+1"');
+    expect(studioCsvCell('a"b'), '"a""b"');
+    expect(studioCsvCell('  +1'), '"\'  +1"');
+  });
+}

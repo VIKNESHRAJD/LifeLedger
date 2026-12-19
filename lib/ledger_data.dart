@@ -681,8 +681,41 @@ class LedgerStore extends ChangeNotifier {
 
   String backup() => jsonEncode(snapshot.toMap());
   static List<Entry> decodeBackup(String s) => LedgerSnapshot.decode(s).entries;
-  Future<void> restoreSnapshot(LedgerSnapshot s) async {
+  Future<T> syncRead<T>(Future<T> Function(Transaction) reader) =>
+      _db!.transaction(reader);
+  Future<String?> syncMarker() async {
+    final rows = await _db!.query(
+      'preferences',
+      where: 'key = ?',
+      whereArgs: ['relay_revision_v1'],
+    );
+    return rows.isEmpty ? null : rows.first['value'] as String;
+  }
+
+  Future<void> syncSetMarker(
+    String revision, {
+    Future<void> Function(Transaction)? verify,
+  }) async {
     await _db!.transaction((t) async {
+      if (verify != null) {
+        await verify(t);
+      }
+      await t.insert('preferences', {
+        'key': 'relay_revision_v1',
+        'value': revision,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
+  Future<void> restoreSnapshot(
+    LedgerSnapshot s, {
+    Future<void> Function(Transaction)? beforeReplace,
+    String? syncRevision,
+  }) async {
+    await _db!.transaction((t) async {
+      if (beforeReplace != null) {
+        await beforeReplace(t);
+      }
       for (final table in [
         'entries',
         'transfers',
@@ -724,6 +757,12 @@ class LedgerStore extends ChangeNotifier {
         });
       }
       await batch.commit(noResult: true);
+      if (syncRevision != null) {
+        await t.insert('preferences', {
+          'key': 'relay_revision_v1',
+          'value': syncRevision,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
     });
     await reload();
   }

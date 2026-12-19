@@ -9,7 +9,7 @@ class LedgerOpening extends StatelessWidget {
   Widget build(BuildContext context) {
     final reduce = MediaQuery.disableAnimationsOf(context);
     return Scaffold(
-      backgroundColor: const Color(0xFF000000),
+      backgroundColor: const Color(0xFFF5F5F7),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -18,9 +18,9 @@ class LedgerOpening extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
-                  'LIFE / APERTURE',
+                  'LIFE / SYNAPSE',
                   style: TextStyle(
-                    color: Color(0xFFA8C7FF),
+                    color: Color(0xFF0058B8),
                     fontSize: 11,
                     letterSpacing: 3,
                   ),
@@ -43,7 +43,7 @@ class LedgerOpening extends StatelessWidget {
                 const Text(
                   'LifeLedger',
                   style: TextStyle(
-                    color: Color(0xFFF5F5F7),
+                    color: Color(0xFF1D1D1F),
                     fontSize: 40,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -2,
@@ -53,7 +53,7 @@ class LedgerOpening extends StatelessWidget {
                 const Text(
                   'Make room for what matters.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFFA8C7FF), fontSize: 15),
+                  style: TextStyle(color: Color(0xFF0058B8), fontSize: 15),
                 ),
                 const SizedBox(height: 36),
                 if (error == null) ...[
@@ -62,25 +62,25 @@ class LedgerOpening extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: reduce ? 0.5 : null,
                       minHeight: 2,
-                      color: Color(0xFFA8C7FF),
-                      backgroundColor: Color(0xFF333336),
+                      color: const Color(0xFF0058B8),
+                      backgroundColor: const Color(0xFFD2D5DD),
                     ),
                   ),
                   const SizedBox(height: 12),
                   const Text(
                     'Opening local records',
-                    style: TextStyle(color: Color(0xFFA8C7FF), fontSize: 12),
+                    style: TextStyle(color: Color(0xFF0058B8), fontSize: 12),
                   ),
                 ] else ...[
                   const Text(
                     'Could not open local storage.',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: Color(0xFF1D1D1F)),
                   ),
                   TextButton(
                     onPressed: retry,
                     child: const Text(
                       'Try again',
-                      style: TextStyle(color: Color(0xFFA8C7FF)),
+                      style: TextStyle(color: Color(0xFF0058B8)),
                     ),
                   ),
                 ],
@@ -105,11 +105,11 @@ class LedgerMarkPainter extends CustomPainter {
       ..strokeWidth = w * .055
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = const Color(0xFFF5F5F7);
+      ..color = const Color(0xFF1D1D1F);
     final guide = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = const Color(0xFF333336);
+      ..color = const Color(0xFFD2D5DD);
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromLTWH(1, 1, w - 2, h - 2),

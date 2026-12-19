@@ -1,3 +1,5 @@
+import 'prism_style.dart';
+
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -6,6 +8,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import 'ledger_data.dart';
+import 'sync_page.dart';
+import 'bloom_page.dart';
+import 'atlas_appearance.dart';
+import 'nexus_shell.dart';
+import 'lumen_navigation.dart';
+import 'finance_studio_page.dart';
+import 'luna_page.dart';
 import 'ledger_export.dart';
 import 'finance_page.dart';
 import 'backup_crypto.dart';
@@ -158,52 +167,56 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
     super.dispose();
   }
 
-  ThemeData theme(bool dark) =>
-      Nocturne.theme(dark, widget.store.personalisation.palette);
+  ThemeData theme(bool dark) => AtlasAppearance.apply(
+    Nocturne.theme(dark, widget.store.personalisation.palette),
+    dark,
+  );
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'LifeLedger',
-    debugShowCheckedModeBanner: false,
-    theme: theme(false),
-    darkTheme: theme(true),
-    themeMode: widget.store.dark ? ThemeMode.dark : ThemeMode.light,
-    builder: (context, child) {
-      final p = widget.store.personalisation;
-      final media = MediaQuery.of(context);
-      final content = ready && locked
-          ? LockedLedger(unlock: unlock, busy: authBusy, error: authError)
-          : child!;
-      return PersonalisationScope(
-        preferences: p,
-        child: MediaQuery(
-          data: p.textScale == 1
-              ? media
-              : media.copyWith(
-                  textScaler: TextScaler.linear(
-                    media.textScaler.scale(14) / 14 * p.textScale,
+  Widget build(BuildContext context) => AtlasThemeHost(
+    builder: (_) => MaterialApp(
+      title: 'LifeLedger',
+      debugShowCheckedModeBanner: false,
+      theme: theme(false),
+      darkTheme: theme(true),
+      themeMode: widget.store.dark ? ThemeMode.dark : ThemeMode.light,
+      builder: (context, child) {
+        final p = widget.store.personalisation;
+        final media = MediaQuery.of(context);
+        final content = ready && locked
+            ? LockedLedger(unlock: unlock, busy: authBusy, error: authError)
+            : child!;
+        return PersonalisationScope(
+          preferences: p,
+          child: MediaQuery(
+            data: p.textScale == 1
+                ? media
+                : media.copyWith(
+                    textScaler: TextScaler.linear(
+                      media.textScaler.scale(14) / 14 * p.textScale,
+                    ),
                   ),
-                ),
-          child: content,
-        ),
-      );
-    },
-    home: AnimatedSwitcher(
-      duration:
-          WidgetsBinding
-              .instance
-              .platformDispatcher
-              .accessibilityFeatures
-              .disableAnimations
-          ? Duration.zero
-          : const Duration(milliseconds: 180),
-      child: ready
-          ? LedgerShell(
-              key: const ValueKey('ledger'),
-              store: widget.store,
-              onSecurity: changeLock,
-              onLockNow: lockNow,
-            )
-          : Splash(key: const ValueKey('splash'), error: error, retry: load),
+            child: content,
+          ),
+        );
+      },
+      home: AnimatedSwitcher(
+        duration:
+            WidgetsBinding
+                .instance
+                .platformDispatcher
+                .accessibilityFeatures
+                .disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 180),
+        child: ready
+            ? LedgerShell(
+                key: const ValueKey('ledger'),
+                store: widget.store,
+                onSecurity: changeLock,
+                onLockNow: lockNow,
+              )
+            : Splash(key: const ValueKey('splash'), error: error, retry: load),
+      ),
     ),
   );
 }
@@ -331,6 +344,13 @@ class _LedgerShellState extends State<LedgerShell> {
     );
     if (result != null && mounted) {
       await guarded(() async {
+        if (![
+          ...categories,
+          ...incomeCategories,
+          ...widget.store.custom,
+        ].contains(result.category)) {
+          await widget.store.addCategory(result.category);
+        }
         await widget.store.save(result);
         notice(
           existing == null ? 'Entry saved on this device.' : 'Entry updated.',
@@ -504,45 +524,71 @@ class _LedgerShellState extends State<LedgerShell> {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final titles = [
-      'Overview',
-      'Ledger',
-      'Insights',
-      'Plan',
-      'Data & settings',
-    ].map((v) => tr(context, v)).toList();
+    final titles = ['Today', 'Money', 'Library', 'Plan', 'You'];
     return Scaffold(
+      extendBody: true,
       appBar: AppBar(
-        toolbarHeight: 58,
+        toolbarHeight: 56,
+        backgroundColor: Colors.transparent,
+        flexibleSpace: const AtlasGlass(
+          radius: 0,
+          blur: true,
+          child: SizedBox.expand(),
+        ),
         title: Row(
           children: [
-            BrandMark(size: 28, color: s.primary),
+            BrandMark(size: 25, color: s.primary),
             const SizedBox(width: 8),
-            const Text(
-              'LifeLedger',
-              style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -.8,
-              ),
-            ),
-            const Spacer(),
-            Icon(
-              Icons.circle,
-              size: 7,
-              color: Nocturne.foreground(context, 'income'),
-            ),
-            const SizedBox(width: 5),
-            Text(
-              'ON DEVICE',
-              style: TextStyle(
-                fontSize: 10,
-                letterSpacing: 1,
-                color: s.onSurfaceVariant,
+            const Flexible(
+              child: Text(
+                'LifeLedger',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.7,
+                ),
               ),
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Find a feature',
+            icon: const Icon(Icons.search),
+            onPressed: busy
+                ? null
+                : () => openLumenFinder(context, widget.store),
+          ),
+          if (tab == 1)
+            IconButton(
+              tooltip: 'Finance studio',
+              icon: const Icon(Icons.receipt_long_outlined),
+              onPressed: busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FinanceStudioPage(store: widget.store),
+                      ),
+                    ),
+            ),
+          if (tab == 1)
+            IconButton(
+              tooltip: 'Reports',
+              icon: const Icon(Icons.bar_chart_rounded),
+              onPressed: busy
+                  ? null
+                  : () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => NexusDetailPage(
+                          title: 'Reports',
+                          children: insights(),
+                        ),
+                      ),
+                    ),
+            ),
+        ],
       ),
       body: SafeArea(
         top: false,
@@ -554,40 +600,49 @@ class _LedgerShellState extends State<LedgerShell> {
                   ? ledgerScroll(titles[tab])
                   : ListView(
                       key: PageStorageKey(tab),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       children: [
                         Text(
                           titles[tab],
                           style: const TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -1.4,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.1,
                           ),
                         ),
-                        const SizedBox(height: 14),
-                        if (tab != 4)
-                          MonthStrip(
-                            month: month,
-                            onChange: (delta) => setState(
-                              () => month = DateTime(
-                                month.year,
-                                month.month + delta,
-                              ),
-                            ),
-                          ),
                         const SizedBox(height: 16),
                         if (tab == 0) ...home(),
-                        if (tab == 2) ...insights(),
-                        if (tab == 3) organiserLink(),
-                        if (tab == 3)
-                          FinancePage(
-                            store: widget.store,
-                            month: month,
-                            guarded: guarded,
-                            busy: busy,
+                        if (tab == 2) NexusLibraryHub(store: widget.store),
+                        if (tab == 3) ...[
+                          NexusPlanHub(store: widget.store),
+                          const SizedBox(height: 10),
+                          organiserLink(),
+                          NexusFold(
+                            title: 'Budgets & financial plans',
+                            subtitle:
+                                'Financial goals, accounts and recurring items',
+                            icon: Icons.savings_outlined,
+                            children: [
+                              MonthStrip(
+                                month: month,
+                                onChange: (delta) => setState(
+                                  () => month = DateTime(
+                                    month.year,
+                                    month.month + delta,
+                                  ),
+                                ),
+                              ),
+                              FinancePage(
+                                store: widget.store,
+                                month: month,
+                                guarded: guarded,
+                                busy: busy,
+                              ),
+                            ],
                           ),
+                        ],
                         if (tab == 4) ...settings(),
                       ],
                     ),
@@ -602,38 +657,72 @@ class _LedgerShellState extends State<LedgerShell> {
               label: Text(tr(context, 'Add entry')),
             )
           : null,
-      bottomNavigationBar: NavigationBar(
-        animationDuration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 180),
-        selectedIndex: tab,
-        onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.space_dashboard_outlined),
-            selectedIcon: const Icon(Icons.space_dashboard),
-            label: tr(context, 'Home'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            selectedIcon: const Icon(Icons.receipt_long),
-            label: tr(context, 'Ledger'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.bar_chart_rounded),
-            label: tr(context, 'Insights'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: const Icon(Icons.account_balance_wallet),
-            label: tr(context, 'Plan'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.folder_open_outlined),
-            selectedIcon: const Icon(Icons.folder),
-            label: tr(context, 'Data'),
-          ),
-        ],
+      bottomNavigationBar: LumenDock(
+        child: NavigationBar(
+          animationDuration: PrismAppearance.duration(context, 180),
+          selectedIndex: tab,
+          onDestinationSelected: (i) {
+            PrismAppearance.tap(context);
+            setState(() => tab = i);
+          },
+          destinations: [
+            NavigationDestination(
+              icon: Icon(
+                PrismAppearance.icon(
+                  Icons.space_dashboard_outlined,
+                  Icons.space_dashboard,
+                  Icons.space_dashboard_rounded,
+                ),
+              ),
+              selectedIcon: const Icon(Icons.space_dashboard),
+              label: 'Today',
+            ),
+            NavigationDestination(
+              icon: Icon(
+                PrismAppearance.icon(
+                  Icons.account_balance_wallet_outlined,
+                  Icons.account_balance_wallet,
+                  Icons.account_balance_wallet_rounded,
+                ),
+              ),
+              selectedIcon: const Icon(Icons.account_balance_wallet),
+              label: 'Money',
+            ),
+            NavigationDestination(
+              icon: Icon(
+                PrismAppearance.icon(
+                  Icons.auto_stories_outlined,
+                  Icons.auto_stories,
+                  Icons.auto_stories_rounded,
+                ),
+              ),
+              selectedIcon: const Icon(Icons.auto_stories),
+              label: 'Library',
+            ),
+            NavigationDestination(
+              icon: Icon(
+                PrismAppearance.icon(
+                  Icons.calendar_month_outlined,
+                  Icons.calendar_month,
+                  Icons.calendar_month_rounded,
+                ),
+              ),
+              selectedIcon: const Icon(Icons.calendar_month),
+              label: 'Plan',
+            ),
+            NavigationDestination(
+              icon: Icon(
+                PrismAppearance.icon(
+                  Icons.person_outline,
+                  Icons.person,
+                  Icons.person_rounded,
+                ),
+              ),
+              selectedIcon: const Icon(Icons.person),
+              label: 'You',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -709,9 +798,32 @@ class _LedgerShellState extends State<LedgerShell> {
     );
   }
 
-  List<Widget> home() {
+  List<Widget> home() => [
+    NexusToday(
+      store: widget.store,
+      onPlan: () => setState(() => tab = 3),
+      onLibrary: () => setState(() => tab = 2),
+      onMoney: () => setState(() => tab = 1),
+    ),
+    if (rows.isEmpty) EmptyLedger(onAdd: () => edit()),
+    NexusFold(
+      title: 'Monthly money & tools',
+      subtitle: 'Overview, assistant and receipt tools',
+      icon: Icons.account_balance_wallet_outlined,
+      children: [
+        MonthStrip(
+          month: month,
+          onChange: (delta) =>
+              setState(() => month = DateTime(month.year, month.month + delta)),
+        ),
+        ...legacyHome(),
+      ],
+    ),
+  ];
+  List<Widget> legacyHome() {
     final t = Totals.of(rows);
     return [
+      const SizedBox(height: 16),
       Text(
         widget.store.personalisation.greeting(DateTime.now()),
         style: TextStyle(
@@ -736,7 +848,7 @@ class _LedgerShellState extends State<LedgerShell> {
                 ),
               ),
       ),
-      organiserLink(),
+
       NocturneLink(
         title: tr(context, 'Life / Outlook'),
         subtitle: 'Forecasts, spending trends and savings scenarios',
@@ -927,6 +1039,58 @@ class _LedgerShellState extends State<LedgerShell> {
   }
 
   List<Widget> settings() => [
+    BloomProfileCard(fallbackName: widget.store.personalisation.name),
+    AtlasAppearanceShortcut(store: widget.store),
+    Card(
+      child: ListTile(
+        leading: const Icon(Icons.tune),
+        title: Text(tr(context, 'Personalisation')),
+
+        trailing: const Icon(Icons.chevron_right),
+        onTap: busy
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PersonalisationPage(
+                    initial: widget.store.personalisation,
+                    onSave: widget.store.savePersonalisation,
+                  ),
+                ),
+              ),
+      ),
+    ),
+    const LunaShortcut(),
+    NexusFold(
+      title: 'Privacy, backups & data',
+      subtitle: 'Security, sync, exports and recovery',
+      icon: Icons.shield_outlined,
+      children: legacySettings(),
+    ),
+  ];
+  List<Widget> legacySettings() => [
+    const SizedBox(height: 16),
+    ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.sync),
+      title: const Text('Life / Relay'),
+      subtitle: const Text('Encrypted cross-device revisions'),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: busy
+          ? null
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SyncPage(
+                  store: widget.store,
+                  desktop: false,
+                  authorize: () async {
+                    if (!widget.store.appLock) return true;
+                    return authenticateDevice();
+                  },
+                ),
+              ),
+            ),
+    ),
+    const Divider(),
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.schedule),
@@ -970,34 +1134,13 @@ class _LedgerShellState extends State<LedgerShell> {
             ),
     ),
     const Divider(),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.tune),
-      title: Text(tr(context, 'Personalisation')),
-      subtitle: Text(tr(context, 'Make LifeLedger yours.')),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => PersonalisationPage(
-                  initial: widget.store.personalisation,
-                  onSave: widget.store.savePersonalisation,
-                ),
-              ),
-            ),
-    ),
+
     const Divider(),
     const Text(
       'Your records stay in the app on this device unless you choose to export or back them up.',
     ),
     const SizedBox(height: 18),
-    SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(tr(context, 'Dark appearance')),
-      value: widget.store.dark,
-      onChanged: busy ? null : (v) => guarded(() => widget.store.setDark(v)),
-    ),
+
     const Divider(),
     const SectionLabel('Privacy', 'Optional device protection'),
     receiptLink(),
@@ -1070,7 +1213,7 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V2.5.0 • Aperture'),
+    const Text('V2.19.0 • Lumen'),
     const SizedBox(height: 8),
     const Text(
       'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',
@@ -1544,6 +1687,26 @@ class EntryEditor extends StatefulWidget {
 }
 
 class _EntryEditorState extends State<EntryEditor> {
+  String typedCategory = '';
+  bool get other =>
+      const ['other', 'others'].contains(category.trim().toLowerCase());
+  String get selectedName {
+    final name = typedCategory.trim();
+    if (!other || name.isEmpty) {
+      return category;
+    }
+    for (final known in [
+      ...categories,
+      ...incomeCategories,
+      ...widget.custom,
+    ]) {
+      if (known.toLowerCase() == name.toLowerCase()) {
+        return known;
+      }
+    }
+    return name;
+  }
+
   final form = GlobalKey<FormState>();
   late final TextEditingController title, amount;
   late bool income;
@@ -1664,6 +1827,26 @@ class _EntryEditorState extends State<EntryEditor> {
                     .toList(),
                 onChanged: (v) => setState(() => category = v!),
               ),
+              if (other)
+                TextFormField(
+                  initialValue: typedCategory,
+                  maxLength: 40,
+                  autofocus: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Category name',
+                    hintText: 'e.g. Hostel fees',
+                    helperText: 'Leave blank to keep Other',
+                  ),
+                  onChanged: (v) => typedCategory = v,
+                  validator: (v) {
+                    final name = (v ?? '').trim();
+                    return name.toLowerCase() == 'all expenses' ||
+                            name.length > 40
+                        ? 'Choose another name'
+                        : null;
+                  },
+                ),
+
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: accountId,
@@ -1704,7 +1887,7 @@ class _EntryEditorState extends State<EntryEditor> {
                       Entry(
                         id: widget.existing?.id,
                         title: title.text.trim(),
-                        category: category,
+                        category: selectedName,
                         date: dateKey(date),
                         paise: parsePaise(amount.text)!,
                         income: income,

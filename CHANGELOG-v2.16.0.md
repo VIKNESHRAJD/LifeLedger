@@ -1,0 +1,8 @@
+# LifeLedger V2.16.0 — NEXUS
+- Reorganised five-tab shell: Today, Money, Library, Plan, You. Removed repeated module shortcuts from dashboard and settings.
+- Today presents compact agenda, search and quick destinations. Previous monthly overview, assistant, forecasts, receipt tools and dashboard preferences remain in a collapsible section. Money opens reports; Plan holds Atlas, Rhythm, Horizon, Organiser and collapsible financial plans. You holds profile, Selene, one Appearance control, personal preferences and grouped existing data/security settings.
+- Single Appearance page for light/deep-black mode, all 12 palettes and glass effects. Legacy Personalisation retains language, dates, text size and dashboard options, not palette selection.
+- Global glass-inspired card, dialog, input, dock and app-bar surfaces. Blur is clipped to key panels, not applied across every scrolling row. Selene stays pink.
+- NEXUS local search across Scholar, Organiser, Horizon and user-created people/projects; optional journal search, off each visit. Search includes source text without copying it into the Nexus store. Excludes deleted Scholar notes, Selene, vault files and ledger transactions.
+- People, contact details, birthdays, projects, favourites, tags and manual bidirectional links across source records. Missing source references remain marked unavailable. Atlas shows annual birthdays of Nexus people using the People filter.
+- Existing record schemas, Android signing, encrypted storage and native channels preserved. Nexus records and relationships are app-private JSON, not independently encrypted or included in Drive backup.
