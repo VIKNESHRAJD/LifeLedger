@@ -1,6 +1,9 @@
+import 'package:vikneshrajd/about_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vikneshrajd/main.dart';
+import 'package:vikneshrajd/app_release.dart';
+import 'package:flutter/services.dart';
 import 'package:vikneshrajd/ledger_data.dart';
 import 'package:vikneshrajd/ledger_export.dart';
 import 'package:excel/excel.dart';
@@ -83,6 +86,62 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Find an entry'), findsOneWidget);
   });
+  testWidgets('About is reached from You and version is shown only there', (
+    tester,
+  ) async {
+    final store = MemoryLedger();
+    final manifest = (await tester.runAsync(
+      () => rootBundle.loadString('pubspec.yaml'),
+    ))!;
+    final release = AppRelease.fromPubspec(manifest);
+
+    await tester.pumpWidget(
+      DefaultAssetBundle(
+        bundle: _ReleaseTestBundle(manifest),
+        child: LifeLedgerApp(store: store),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('app-version')), findsNothing);
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text('You'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final about = find.byKey(const ValueKey('settings-about'));
+
+    await tester.scrollUntilVisible(
+      about,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text(release.displayVersion), findsNothing);
+
+    await tester.ensureVisible(about);
+    await tester.pumpAndSettle();
+    expect(about.hitTestable(), findsOneWidget);
+
+    await tester.tap(about);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AboutPage), findsOneWidget);
+    expect(find.byKey(const ValueKey('app-version')), findsOneWidget);
+    expect(find.text(release.displayVersion), findsOneWidget);
+    expect(find.text(release.note), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('app-version')), findsNothing);
+  });
+
   testWidgets('Summary shows actual amounts', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -93,4 +152,17 @@ void main() {
     );
     expect(find.text(money(287450)), findsOneWidget);
   });
+}
+
+class _ReleaseTestBundle extends PlatformAssetBundle {
+  final String manifest;
+  _ReleaseTestBundle(this.manifest);
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) {
+    if (key == 'pubspec.yaml') {
+      return Future<String>.value(manifest);
+    }
+    return super.loadString(key, cache: cache);
+  }
 }

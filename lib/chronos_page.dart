@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import 'aeon_page.dart';
 import 'atlas_appearance.dart';
+import 'chronos_adaptive_page.dart';
 import 'chronos_focus.dart';
 import 'chronos_model.dart';
 import 'ledger_data.dart';
@@ -714,6 +715,25 @@ class _ChronosPageState extends State<ChronosPage> {
                   ),
                   const SizedBox(height: 12),
                   if (busy) const LinearProgressIndicator(),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.schedule),
+                      title: const Text('CHRONOS'),
+                      subtitle: const Text('Adaptive planning & routines'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: busy || loading
+                          ? null
+                          : () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      ChronosAdaptivePage(store: widget.store),
+                                ),
+                              );
+                            },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
 
                   Card(
                     child: ListTile(

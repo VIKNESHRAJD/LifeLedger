@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'atlas_appearance.dart';
+import 'chronos_adaptive_page.dart';
 import 'academia_page.dart';
 import 'horizon_store.dart';
 import 'ledger_data.dart';
@@ -437,6 +438,26 @@ class _OraclePageState extends State<OraclePage> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   if (busy) const LinearProgressIndicator(),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.schedule),
+                      title: const Text('CHRONOS'),
+                      subtitle: const Text('Adaptive planning & routines'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: busy || loading
+                          ? null
+                          : () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      ChronosAdaptivePage(store: widget.store),
+                                ),
+                              );
+                            },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.school_outlined),

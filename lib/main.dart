@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import 'ledger_data.dart';
+import 'about_page.dart';
 import 'sync_page.dart';
 import 'bloom_page.dart';
 import 'atlas_appearance.dart';
@@ -824,14 +825,6 @@ class _LedgerShellState extends State<LedgerShell> {
     final t = Totals.of(rows);
     return [
       const SizedBox(height: 16),
-      Text(
-        widget.store.personalisation.greeting(DateTime.now()),
-        style: TextStyle(
-          fontSize: 15,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-      const SizedBox(height: 12),
       SummaryPanel(totals: t),
       const SizedBox(height: 22),
       const SectionLabel('Your workspace', 'Manage the essentials'),
@@ -1066,14 +1059,31 @@ class _LedgerShellState extends State<LedgerShell> {
       icon: Icons.shield_outlined,
       children: legacySettings(),
     ),
+    const SizedBox(height: 8),
+    Card(
+      child: ListTile(
+        key: const ValueKey('settings-about'),
+        leading: const Icon(Icons.info_outline),
+        title: Text(tr(context, 'About')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: busy
+            ? null
+            : () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      AboutPage(preferences: widget.store.personalisation),
+                ),
+              ),
+      ),
+    ),
   ];
   List<Widget> legacySettings() => [
     const SizedBox(height: 16),
     ListTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.sync),
-      title: const Text('Life / Relay'),
-      subtitle: const Text('Encrypted cross-device revisions'),
+      title: const Text('Life / Continuum'),
+      subtitle: const Text('Encrypted device exchange'),
       trailing: const Icon(Icons.chevron_right),
       onTap: busy
           ? null
@@ -1134,13 +1144,10 @@ class _LedgerShellState extends State<LedgerShell> {
             ),
     ),
     const Divider(),
-
-    const Divider(),
     const Text(
       'Your records stay in the app on this device unless you choose to export or back them up.',
     ),
-    const SizedBox(height: 18),
-
+    const SizedBox(height: 12),
     const Divider(),
     const SectionLabel('Privacy', 'Optional device protection'),
     receiptLink(),
@@ -1213,7 +1220,6 @@ class _LedgerShellState extends State<LedgerShell> {
       onTap: busy ? null : restore,
     ),
     const Divider(),
-    const Text('V2.19.0 • Lumen'),
     const SizedBox(height: 8),
     const Text(
       'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',

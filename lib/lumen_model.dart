@@ -67,7 +67,7 @@ const lumenModules = [
     'Rhythm',
     'Focus sessions & patterns',
     'Plan',
-    'study timer productivity concentration time chronos pomodoro focus heatmap timetable aeon life analytics review year timeline oracle adaptive planning workload schedule routine academia sovereign semester student flashcards gpa research pdf',
+    'study timer productivity concentration time chronos pomodoro focus heatmap timetable adaptive routine study plan procrastination exam planner aeon life analytics review year timeline oracle adaptive planning workload schedule routine academia sovereign semester student flashcards gpa research pdf',
   ),
   LumenModule(
     LumenId.finance,

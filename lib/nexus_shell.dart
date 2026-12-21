@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import 'ledger_data.dart';
+import 'cortex_page.dart';
+import 'local_time_builder.dart';
 import 'lumen_model.dart';
 import 'lumen_navigation.dart';
 import 'today_progress.dart';
@@ -121,108 +123,110 @@ class NexusToday extends StatelessWidget {
     required this.onMoney,
   });
   @override
-  Widget build(BuildContext context) {
-    final now = DateTime.now(), s = Theme.of(context).colorScheme;
-    return ValueListenableBuilder<PrismStyle>(
-      valueListenable: PrismAppearance.style,
-      builder: (context, p, _) {
-        final visible = p.visible(
-          reminders: store.personalisation.showReminders,
-        );
-        final gap = p.layout == 'Compact' ? 8.0 : 16.0;
-        final blocks = <String, Widget>{
-          'actions': _QuickActions(
-            onPlan: onPlan,
-            onLibrary: onLibrary,
-            onMoney: onMoney,
-          ),
-          'agenda': _Agenda(store: store, now: now),
-          'progress': TodayProgress(store: store, onPlan: onPlan),
-          'tools': Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _SectionTitle('Personal tools'),
-              LumenModuleGroup(
-                store: store,
-                ids: const [LumenId.aura, LumenId.synapse],
-              ),
-            ],
-          ),
-        };
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+  Widget build(BuildContext context) => LocalTimeBuilder(
+    builder: (context, now) {
+      final s = Theme.of(context).colorScheme;
+      return ValueListenableBuilder<PrismStyle>(
+        valueListenable: PrismAppearance.style,
+        builder: (context, p, _) {
+          final visible = p.visible(
+            reminders: store.personalisation.showReminders,
+          );
+          final gap = p.layout == 'Compact' ? 8.0 : 16.0;
+          final blocks = <String, Widget>{
+            'actions': _QuickActions(
+              onPlan: onPlan,
+              onLibrary: onLibrary,
+              onMoney: onMoney,
+            ),
+            'agenda': _Agenda(store: store, now: now),
+            'progress': TodayProgress(store: store, onPlan: onPlan),
+            'tools': Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        DateFormat('EEEE, d MMMM').format(now),
-                        style: Theme.of(context).textTheme.labelLarge
-                            ?.copyWith(color: s.onSurfaceVariant),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        store.personalisation.greeting(now),
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Personalise home',
-                  icon: const Icon(Icons.tune),
-                  onPressed: () {
-                    PrismAppearance.tap(context);
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const PrismEditor(),
-                      ),
-                    );
-                  },
+                const _SectionTitle('Personal tools'),
+                LumenModuleGroup(
+                  store: store,
+                  ids: const [LumenId.aura, LumenId.synapse],
                 ),
               ],
             ),
-            SizedBox(height: gap),
-            if (visible.isEmpty)
-              const Text(
-                'All dashboard cards hidden. Use Personalise home to restore them.',
+          };
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          DateFormat('EEEE, d MMMM').format(now),
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(color: s.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          store.personalisation.greeting(now),
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Personalise home',
+                    icon: const Icon(Icons.tune),
+                    onPressed: () {
+                      PrismAppearance.tap(context);
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PrismEditor(),
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ),
-            LayoutBuilder(
-              builder: (context, box) {
-                final scale =
-                    MediaQuery.textScalerOf(context).scale(14) /
-                    14 *
-                    p.textScale;
-                final two =
-                    p.layout == 'Adaptive' &&
-                    lumenColumns(box.maxWidth, scale, minWidth: 340) == 2;
-                return Wrap(
-                  spacing: gap,
-                  runSpacing: gap,
-                  children: [
-                    for (final id in visible)
-                      SizedBox(
-                        key: ValueKey('prism:$id'),
-                        width: two && (id == 'agenda' || id == 'progress')
-                            ? (box.maxWidth - gap) / 2
-                            : box.maxWidth,
-                        child: blocks[id]!,
-                      ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 4),
-          ],
-        );
-      },
-    );
-  }
+              SizedBox(height: gap),
+              if (visible.isEmpty)
+                const Text(
+                  'All dashboard cards hidden. Use Personalise home to restore them.',
+                ),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final scale =
+                      MediaQuery.textScalerOf(context).scale(14) /
+                      14 *
+                      p.textScale;
+                  final two =
+                      p.layout == 'Adaptive' &&
+                      lumenColumns(box.maxWidth, scale, minWidth: 340) == 2;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final id in visible)
+                        SizedBox(
+                          key: ValueKey('prism:$id'),
+                          width: two && (id == 'agenda' || id == 'progress')
+                              ? (box.maxWidth - gap) / 2
+                              : box.maxWidth,
+                          child: blocks[id]!,
+                        ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 4),
+            ],
+          );
+        },
+      );
+    },
+  );
 }
 
 class _QuickActions extends StatelessWidget {
@@ -437,6 +441,8 @@ class NexusLibraryHub extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      ChronoCortexLink(store: store),
+      const SizedBox(height: 16),
       const _SectionTitle('Create & reflect'),
       LumenModuleGroup(
         store: store,
@@ -465,5 +471,19 @@ class NexusPlanHub extends StatelessWidget {
         ids: const [LumenId.horizon, LumenId.rhythm, LumenId.synapse],
       ),
     ],
+  );
+}
+
+class ChronoCortexLink extends StatelessWidget {
+  final LedgerStore store;
+  const ChronoCortexLink({super.key, required this.store});
+  @override
+  Widget build(BuildContext context) => Card(
+    child: NexusModuleTile(
+      title: 'CORTEX',
+      subtitle: 'Focus, spending & habits',
+      icon: Icons.insights,
+      builder: (_) => CortexPage(store: store),
+    ),
   );
 }

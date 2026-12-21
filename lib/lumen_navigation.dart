@@ -8,6 +8,8 @@ import 'aura_page.dart';
 import 'finance_studio_page.dart';
 import 'horizon_page.dart';
 import 'ledger_data.dart';
+import 'aegis_store.dart';
+import 'app_security.dart';
 import 'lumen_model.dart';
 import 'luna_page.dart';
 import 'moments_page.dart';
@@ -100,6 +102,30 @@ Future<void> openLumenModule(
   LedgerStore store,
   LumenId id,
 ) async {
+  if (const ['moments', 'scholar', 'selene'].contains(id.name)) {
+    try {
+      final policy = await (await AegisPolicyStore.open()).read();
+      if (policy.requires(id.name)) {
+        final ok = await authenticateDevice();
+        if (!ok) {
+          return;
+        }
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Privacy policy unavailable. Module entry paused.'),
+          ),
+        );
+      }
+      return;
+    }
+  }
+  if (!context.mounted) {
+    return;
+  }
+
   PrismAppearance.tap(context);
   await Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => lumenPage(store, id)));

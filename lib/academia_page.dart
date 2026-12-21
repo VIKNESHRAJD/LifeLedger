@@ -8,6 +8,8 @@ import 'academia_store.dart';
 import 'app_security.dart';
 import 'atlas_appearance.dart';
 import 'chronos_page.dart';
+import 'chronos_adaptive_page.dart';
+import 'chronos_adaptive_model.dart';
 import 'ledger_data.dart' show LedgerStore, newId;
 import 'ledger_export.dart';
 
@@ -483,6 +485,43 @@ class _AcademiaPageState extends State<AcademiaPage>
                 : () => r.kind == 'Flashcard' ? review(r) : edit(r.kind, r),
           ),
         if (due.length > 20) Text('${due.length - 20} more in Library'),
+      ]),
+      card('Adaptive study', [
+        FilledButton.icon(
+          onPressed: busy
+              ? null
+              : () {
+                  final rows = d.records
+                      .where(
+                        (r) =>
+                            !r.done &&
+                            (r.kind == 'Exam' || r.kind == 'Assignment') &&
+                            r.date.isNotEmpty,
+                      )
+                      .toList();
+                  final seeds = <ChronoWork>[
+                    for (var i = 0; i < rows.length; i++)
+                      ChronoWork(
+                        'academic-${rows[i].id}',
+                        '${rows[i].kind} preparation ${i + 1}',
+                        rows[i].kind,
+                        rows[i].date,
+                        120,
+                      ),
+                  ];
+                  lock();
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ChronosAdaptivePage(
+                        store: widget.store,
+                        academicSeeds: seeds,
+                      ),
+                    ),
+                  );
+                },
+          icon: const Icon(Icons.schedule),
+          label: const Text('Plan exam & assignment deadlines'),
+        ),
       ]),
       card('Focus Studio', [
         FilledButton.icon(

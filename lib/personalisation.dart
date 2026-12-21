@@ -136,6 +136,11 @@ class Personalisation {
     'Good morning': 'காலை வணக்கம்',
     'Good afternoon': 'மதிய வணக்கம்',
     'Good evening': 'மாலை வணக்கம்',
+    'Good night': 'இரவு வணக்கம்',
+    'About': 'செயலியைப் பற்றி',
+    "What's new": 'புதியவை',
+    'Release information unavailable.': 'பதிப்பு தகவல் கிடைக்கவில்லை.',
+    'Loading release information…': 'பதிப்பு தகவல் ஏற்றப்படுகிறது…',
     'Welcome': 'வரவேற்கிறோம்',
     'Previous month': 'முந்தைய மாதம்',
     'Next month': 'அடுத்த மாதம்',
@@ -161,9 +166,11 @@ class Personalisation {
     'Subscription': 'சந்தா',
   };
   String greeting(DateTime now) {
-    final h = now.hour;
+    final h = now.toLocal().hour;
     final g = t(
-      h < 12
+      h < 5 || h >= 21
+          ? 'Good night'
+          : h < 12
           ? 'Good morning'
           : h < 17
           ? 'Good afternoon'

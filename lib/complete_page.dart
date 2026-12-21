@@ -205,7 +205,6 @@ class _CompletePageState extends State<CompletePage> {
               child: SelectableText(status),
             ),
           const Divider(height: 32),
-          const Text('V2.1.0 • Advanced Security'),
           const Text(
             'Local databases and ordinary Excel exports are not separately encrypted. Keep verified encrypted recovery copies before updating or changing signing keys.',
           ),
