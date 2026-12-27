@@ -200,6 +200,9 @@ class LedgerSnapshot {
     }
 
     final entries = list('entries', (e) => Entry.fromMap(e..remove('id')));
+    for (final entry in entries) {
+      validateReceiptExpense(entry);
+    }
     final receiptRefs = entries
         .map((e) => e.receiptRef)
         .whereType<String>()
@@ -265,7 +268,51 @@ class LedgerSnapshot {
   }
 }
 
+/// A receipt may only represent an expense.
+void validateReceiptExpense(Entry entry) {
+  if (entry.income && entry.receiptRef != null) {
+    throw const FormatException('A linked receipt must remain an expense');
+  }
+}
+
+/// Return validated edit values without changing the stored receipt identity.
+Map<String, Object?> ledgerEntryUpdate(Entry proposed, Entry stored) {
+  Entry.fromMap(proposed.toMap());
+  if (proposed.id == null || proposed.id != stored.id) {
+    throw const FormatException('Expense or income record no longer exists');
+  }
+  if (proposed.receiptRef != null && proposed.receiptRef != stored.receiptRef) {
+    throw const FormatException('Use receipt linking to change receipt links');
+  }
+  if (stored.receiptRef != null && proposed.income) {
+    throw const FormatException('A linked receipt must remain an expense');
+  }
+  return proposed.toMap(includeId: false)..remove('receipt_ref');
+}
+
+/// Reject a stale confirmation even when the recurrence date did not change.
+RecurringRule confirmedDueRule(
+  RecurringRule proposed,
+  RecurringRule stored,
+  DateTime now,
+) {
+  RecurringRule.fromMap(proposed.toMap());
+  if (!mapEquals(proposed.toMap(), stored.toMap()) ||
+      stored.nextDate.compareTo(dateKey(now)) > 0) {
+    throw const FormatException('Occurrence changed, is not due or was posted');
+  }
+  return stored;
+}
+
+/// Freeze and validate the full payload before any database replacement.
+LedgerSnapshot validatedLedgerRestore(LedgerSnapshot snapshot) =>
+    LedgerSnapshot.decode(jsonEncode(snapshot.toMap()));
+
 class LedgerStore extends ChangeNotifier {
+  LedgerStore({this.databasePath});
+
+  // A separate path allows regression tests to use disposable databases.
+  final String? databasePath;
   Database? _db;
   List<Entry> entries = [];
   List<MoneyAccount> accounts = [legacyAccount];
@@ -323,7 +370,7 @@ class LedgerStore extends ChangeNotifier {
 
   Future<void> open() async {
     _db ??= await openDatabase(
-      p.join(await getDatabasesPath(), 'lifeledger_v1.db'),
+      databasePath ?? p.join(await getDatabasesPath(), 'lifeledger_v1.db'),
       version: 4,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys=ON'),
       onCreate: (db, v) async {
@@ -378,45 +425,76 @@ class LedgerStore extends ChangeNotifier {
 
   Future<void> reload() async {
     final db = _db!;
-    entries = (await db.query(
-      'entries',
-      orderBy: 'date DESC,id DESC',
-    )).map(Entry.fromMap).toList();
-    accounts = (await db.query(
-      'accounts',
-      orderBy: 'name',
-    )).map(MoneyAccount.fromMap).toList();
-    transfers = (await db.query(
-      'transfers',
-      orderBy: 'date DESC',
-    )).map(MoneyTransfer.fromMap).toList();
-    budgets = (await db.query(
-      'budgets',
-      orderBy: 'month DESC,category',
-    )).map(SpendingBudget.fromMap).toList();
-    goals = (await db.query(
-      'goals',
-      orderBy: 'name',
-    )).map(SavingsGoal.fromMap).toList();
-    rules = (await db.query(
-      'rules',
-      orderBy: 'next_date',
-    )).map(RecurringRule.fromMap).toList();
-    custom = (await db.query(
-      'custom_categories',
-      orderBy: 'name',
-    )).map((e) => e['name'] as String).toList();
-    organiser = (await db.query('organiser'))
-        .map(
-          (row) => OrganiserItem.fromMap(
-            Map<String, Object?>.from(
-              jsonDecode(row['payload'] as String) as Map,
+    // Read a single database snapshot. Do not publish partially loaded lists
+    // if any query or decoder fails.
+    final loaded = await db.transaction((t) async {
+      final entries = (await t.query(
+        'entries',
+        orderBy: 'date DESC,id DESC',
+      )).map(Entry.fromMap).toList();
+      final accounts = (await t.query(
+        'accounts',
+        orderBy: 'name',
+      )).map(MoneyAccount.fromMap).toList();
+      final transfers = (await t.query(
+        'transfers',
+        orderBy: 'date DESC',
+      )).map(MoneyTransfer.fromMap).toList();
+      final budgets = (await t.query(
+        'budgets',
+        orderBy: 'month DESC,category',
+      )).map(SpendingBudget.fromMap).toList();
+      final goals = (await t.query(
+        'goals',
+        orderBy: 'name',
+      )).map(SavingsGoal.fromMap).toList();
+      final rules = (await t.query(
+        'rules',
+        orderBy: 'next_date',
+      )).map(RecurringRule.fromMap).toList();
+      final custom = (await t.query(
+        'custom_categories',
+        orderBy: 'name',
+      )).map((e) => e['name'] as String).toList();
+      final organiser = (await t.query('organiser'))
+          .map(
+            (row) => OrganiserItem.fromMap(
+              Map<String, Object?>.from(
+                jsonDecode(row['payload'] as String) as Map,
+              ),
             ),
-          ),
-        )
-        .toList();
-    organiser.sort((a, b) => a.date.compareTo(b.date));
+          )
+          .toList();
+      organiser.sort((a, b) => a.date.compareTo(b.date));
+      return LedgerSnapshot(
+        entries: entries,
+        accounts: accounts,
+        transfers: transfers,
+        budgets: budgets,
+        goals: goals,
+        rules: rules,
+        custom: custom,
+        organiser: organiser,
+      );
+    });
+    entries = loaded.entries;
+    accounts = loaded.accounts;
+    transfers = loaded.transfers;
+    budgets = loaded.budgets;
+    goals = loaded.goals;
+    rules = loaded.rules;
+    custom = loaded.custom;
+    organiser = loaded.organiser;
     notifyListeners();
+  }
+
+  /// Close a disposable store after outstanding operations have finished.
+  Future<void> close() async {
+    final db = _db;
+    _db = null;
+    if (db != null) {
+      await db.close();
+    }
   }
 
   void requireAccount(String id) {
@@ -425,26 +503,46 @@ class LedgerStore extends ChangeNotifier {
     }
   }
 
+  Future<void> _requireStoredAccount(DatabaseExecutor db, String id) async {
+    final rows = await db.query('accounts', where: 'id = ?', whereArgs: [id]);
+    if (rows.isEmpty) {
+      throw const FormatException('Account not found');
+    }
+  }
+
   Future<void> save(Entry e) async {
-    if (e.income &&
-        e.id != null &&
-        entries.any(
-          (existing) => existing.id == e.id && existing.receiptRef != null,
-        )) {
-      throw const FormatException('A linked receipt must remain an expense');
-    }
     Entry.fromMap(e.toMap());
-    requireAccount(e.accountId);
-    if (e.id == null) {
-      await _db!.insert('entries', e.toMap(includeId: false));
-    } else {
-      await _db!.update(
-        'entries',
-        e.toMap(includeId: false),
-        where: 'id = ?',
-        whereArgs: [e.id],
-      );
-    }
+    validateReceiptExpense(e);
+    await _db!.transaction((t) async {
+      await _requireStoredAccount(t, e.accountId);
+      if (e.id == null) {
+        if (e.receiptRef != null) {
+          throw const FormatException('Use receipt linking to add a receipt');
+        }
+        await t.insert('entries', e.toMap(includeId: false));
+      } else {
+        final rows = await t.query(
+          'entries',
+          where: 'id = ?',
+          whereArgs: [e.id],
+        );
+        if (rows.length != 1) {
+          throw const FormatException(
+            'Expense or income record no longer exists',
+          );
+        }
+        final values = ledgerEntryUpdate(e, Entry.fromMap(rows.single));
+        final changed = await t.update(
+          'entries',
+          values,
+          where: 'id = ?',
+          whereArgs: [e.id],
+        );
+        if (changed != 1) {
+          throw const FormatException('Entry changed before it could be saved');
+        }
+      }
+    });
     await reload();
   }
 
@@ -454,8 +552,8 @@ class LedgerStore extends ChangeNotifier {
       throw const FormatException('Invalid receipt expense');
     }
     Entry.fromMap(entry.toMap());
-    requireAccount(entry.accountId);
     await _db!.transaction((t) async {
+      await _requireStoredAccount(t, entry.accountId);
       if ((await t.query(
         'entries',
         where: 'receipt_ref = ?',
@@ -469,8 +567,15 @@ class LedgerStore extends ChangeNotifier {
         final changed = await t.update(
           'entries',
           {'receipt_ref': ref},
-          where: 'id = ? AND receipt_ref IS NULL AND income = 0 AND date = ? AND paise = ?',
-          whereArgs: [entry.id, entry.date, entry.paise],
+          where: 'id = ? AND receipt_ref IS NULL AND income = 0 AND date = ? AND paise = ? AND account_id = ? AND title = ? AND category = ?',
+          whereArgs: [
+            entry.id,
+            entry.date,
+            entry.paise,
+            entry.accountId,
+            entry.title,
+            entry.category,
+          ],
         );
         if (changed != 1) {
           throw const FormatException('Expense changed or already linked');
@@ -553,13 +658,15 @@ class LedgerStore extends ChangeNotifier {
 
   Future<void> saveTransfer(MoneyTransfer t) async {
     MoneyTransfer.fromMap(t.toMap());
-    requireAccount(t.from);
-    requireAccount(t.to);
-    await _db!.insert(
-      'transfers',
-      t.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db!.transaction((db) async {
+      await _requireStoredAccount(db, t.from);
+      await _requireStoredAccount(db, t.to);
+      await db.insert(
+        'transfers',
+        t.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
     await reload();
   }
 
@@ -575,6 +682,29 @@ class LedgerStore extends ChangeNotifier {
       b.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+    await reload();
+  }
+
+  /// Unlike editing a budget, rollover must not replace an existing limit.
+  Future<void> createBudget(
+    SpendingBudget b, {
+    Future<void> Function(Transaction)? verify,
+  }) async {
+    SpendingBudget.fromMap(b.toMap());
+    await _db!.transaction((t) async {
+      final rows = await t.query(
+        'budgets',
+        where: 'month = ? AND category = ?',
+        whereArgs: [b.month, b.category],
+      );
+      if (rows.isNotEmpty) {
+        throw const FormatException('Budget already exists');
+      }
+      if (verify != null) {
+        await verify(t);
+      }
+      await t.insert('budgets', b.toMap());
+    });
     await reload();
   }
 
@@ -618,12 +748,14 @@ class LedgerStore extends ChangeNotifier {
 
   Future<void> saveRule(RecurringRule r) async {
     RecurringRule.fromMap(r.toMap());
-    requireAccount(r.account);
-    await _db!.insert(
-      'rules',
-      r.toMap(),
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await _db!.transaction((t) async {
+      await _requireStoredAccount(t, r.account);
+      await t.insert(
+        'rules',
+        r.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
     await reload();
   }
 
@@ -639,28 +771,36 @@ class LedgerStore extends ChangeNotifier {
         where: 'id = ?',
         whereArgs: [r.id],
       );
-      if (current.isEmpty ||
-          current.first['next_date'] != r.nextDate ||
-          r.nextDate.compareTo(dateKey(DateTime.now())) > 0) {
+      if (current.length != 1) {
         throw const FormatException('Occurrence is not due or already posted');
       }
+      final stored = confirmedDueRule(
+        r,
+        RecurringRule.fromMap(current.single),
+        DateTime.now(),
+      );
+      await _requireStoredAccount(t, stored.account);
+      final next = checkedDate(nextMonthlyDate(stored.nextDate));
       await t.insert(
         'entries',
         Entry(
-          title: r.title,
-          category: r.category,
-          date: r.nextDate,
-          paise: r.paise,
-          income: r.income,
-          accountId: r.account,
+          title: stored.title,
+          category: stored.category,
+          date: stored.nextDate,
+          paise: stored.paise,
+          income: stored.income,
+          accountId: stored.account,
         ).toMap(includeId: false),
       );
-      await t.update(
+      final updated = await t.update(
         'rules',
-        {'next_date': nextMonthlyDate(r.nextDate)},
-        where: 'id = ?',
-        whereArgs: [r.id],
+        {'next_date': next},
+        where: 'id = ? AND next_date = ?',
+        whereArgs: [stored.id, stored.nextDate],
       );
+      if (updated != 1) {
+        throw const FormatException('Occurrence changed before posting');
+      }
     });
     await reload();
   }
@@ -712,6 +852,7 @@ class LedgerStore extends ChangeNotifier {
     Future<void> Function(Transaction)? beforeReplace,
     String? syncRevision,
   }) async {
+    final validated = validatedLedgerRestore(s);
     await _db!.transaction((t) async {
       if (beforeReplace != null) {
         await beforeReplace(t);
@@ -729,28 +870,28 @@ class LedgerStore extends ChangeNotifier {
         await t.delete(table);
       }
       final batch = t.batch();
-      for (final a in s.accounts) {
+      for (final a in validated.accounts) {
         batch.insert('accounts', a.toMap());
       }
-      for (final e in s.entries) {
+      for (final e in validated.entries) {
         batch.insert('entries', e.toMap(includeId: false));
       }
-      for (final e in s.transfers) {
+      for (final e in validated.transfers) {
         batch.insert('transfers', e.toMap());
       }
-      for (final e in s.budgets) {
+      for (final e in validated.budgets) {
         batch.insert('budgets', e.toMap());
       }
-      for (final e in s.goals) {
+      for (final e in validated.goals) {
         batch.insert('goals', e.toMap());
       }
-      for (final e in s.rules) {
+      for (final e in validated.rules) {
         batch.insert('rules', e.toMap());
       }
-      for (final e in s.custom) {
+      for (final e in validated.custom) {
         batch.insert('custom_categories', {'name': e});
       }
-      for (final e in s.organiser) {
+      for (final e in validated.organiser) {
         batch.insert('organiser', {
           'id': e.id,
           'payload': jsonEncode(e.toMap()),
