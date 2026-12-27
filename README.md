@@ -1,102 +1,190 @@
 # LifeLedger
 
-LifeLedger is a personal finance and organisation app built with Flutter. I am developing it around a simple idea: keep everyday records on the device, make them useful through analysis, and let the user decide when to back them up.
+**Personal finance, planning, study and everyday organisation in one offline-first application.**
 
-The main focus is Android. Finance, planning and study tools share the same application, so they can be used without maintaining a separate account or server for every feature.
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![Flutter](https://img.shields.io/badge/Flutter-Dart-blue)](https://flutter.dev)
+[![Build status](https://img.shields.io/badge/Development-open--readiness-lightgrey)](https://github.com/VIKNESHRAJD/LifeLedger/tree/open-readiness)
+
+![LifeLedger project graphic](docs/visuals/social-preview.png)
+
+LifeLedger is a Flutter application for managing everyday records without requiring a separate account or paid server for each feature. It combines finance, planning, academic work and personal organisation with local storage and optional encrypted backups.
+
+The primary target is Android. The project is maintained by [Vikneshraj D](https://github.com/VIKNESHRAJD).
 
 ## Project status
 
-The source on GitHub was at **2.27.0 (SOVEREIGN / ACADEMIA)** when this documentation was prepared on 27 December 2026. Later development packages extend it through **2.31.0 (CORTEX)** and a separate Gold appearance patch. Those packages need to be integrated and validated before the newer version is published here. The current checkout's [pubspec.yaml](pubspec.yaml) is the authority for its build version.
+The `open-readiness` branch currently declares **2.31.0+48 (CORTEX)** in [pubspec.yaml](pubspec.yaml). OPEN is a maintenance and release-readiness effort, not a separately published application version. The default branch and development branch may differ. Production signing and recovery validation are still required before a public binary release.
 
-See the [changelog](CHANGELOG.md) for the development history and [roadmap](ROADMAP.md) for remaining work.
+## Screenshots
 
-## What the app does
+These images show the Android demonstration build. The normal application retains screenshot protection.
 
-| Area | Features in the source through 2.27.0 |
+Library | Finance Studio | Dark appearance
+:---: | :---: | :---:
+![Library](docs/screenshots/library-overview.png) | ![Finance](docs/screenshots/finance-category-icons.png) | ![Appearance](docs/screenshots/appearance-dark.png)
+
+[View the full gallery](docs/screenshots/README.md) · [Demonstration guide](docs/visuals/DEMO.md)
+
+## Features
+
+| Area | Capabilities |
 | --- | --- |
-| Money | Income, expenses, multiple accounts, transfers, monthly budgets, savings goals and recurring expense review |
-| Reports | Cash flow, spending by category, monthly comparisons, Excel export and report preparation |
-| Receipts | Image capture or import, OCR suggestions, duplicate review and manual correction |
-| Planning | Calendar, tasks, bills, focus sessions, habits and adaptive planning |
-| Library | Scholar notes and tasks, Moments diary, linked personal records and local search |
-| Academia | Separate encrypted academic workspace, syllabus, exam dates, flashcards, grades and projects |
-| Selene | Optional cycle and wellness logs, history and estimates based on recorded cycles |
-| Appearance | Light and dark modes, colour palettes, glass-style surfaces and dashboard layouts |
-| Privacy and backups | Device authentication options, encrypted export and optional Google Drive archive backup |
+| Today | Dashboard and daily review |
+| Money | Income, expenses, accounts, transfers, budgets, savings goals and recurring entries |
+| Finance Studio | Cash flow, category totals, monthly comparisons and Excel exports |
+| Receipts | Image import, OCR suggestions, duplicate review and manual correction |
+| Atlas | Calendar and scheduling |
+| Rhythm | Focus sessions and habit tracking |
+| Scholar | Notes, tasks and study organisation |
+| Academia | Academic workspace, syllabus, exam dates, flashcards, grades and projects |
+| Moments | Personal journal |
+| Selene | Optional cycle and wellness records and estimates |
+| Meridian | Spending forecasts |
+| Chronos | Adaptive planning |
+| Cortex | Local analysis of focus, spending and habits |
+| Aegis | Recovery tools |
+| Continuum | Encrypted revision exchange |
+| Appearance | Light and dark themes, palettes, glass-style surfaces and dashboard layouts |
+| Backup | Encrypted archives and optional Google Drive backup |
 
-Later development adds AEGIS recovery tools, CONTINUUM revision exchange, the CHRONOS adaptive planner and CORTEX's lightweight local models. Details are in [the changelog](CHANGELOG.md) and [intelligence notes](docs/MACHINE_LEARNING.md).
+### Finance and receipts
+
+Amounts are stored as integer paise rather than floating-point currency. Transfers are separate from income and expenses. Receipt recognition provides suggestions that users must review before saving. Receipt references and duplicate checks help maintain consistent records.
+
+### Planning and academic work
+
+Tasks, calendars, focus sessions and habits support daily organisation. Scholar and Academia provide study-oriented tools. The academic workspace includes syllabus and exam organisation, grades, flashcards and projects.
+
+### Local intelligence
+
+CORTEX uses lightweight statistical and machine learning techniques on recorded history, including logistic and ridge regression, exponential smoothing and median-based analysis. Chronological evaluation against simple baselines is part of the design. These models do not require a remote LLM. Predictions are estimates, not guarantees, and general-population performance has not been established.
+
+### Privacy and wellness
+
+Selene is an optional personal logging tool. Its estimates are not medical advice or a reliable method of contraception. Personal records should not be shared in bug reports or screenshots.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI[Flutter interface] --> S[Ledger and module services]
+    S --> DB[SQLite and local repositories]
+    S --> ML[Local analysis and reports]
+    S --> AND[Android platform services]
+    DB --> B[Selected encrypted archives]
+    B --> F[Local export]
+    B --> G[Optional Google Drive]
+```
+
+The ledger uses SQLite schema version 4. Module repositories have separate storage and recovery boundaries. Flutter widgets, ChangeNotifier and value notifiers manage UI state. Android platform services support authentication, reminders and file selection.
+
+[Detailed architecture diagram](docs/visuals/ARCHITECTURE.md)
+
+## Technology stack
+
+| Component | Technology |
+| --- | --- |
+| Application | Flutter and Dart (SDK constraint ^3.14.0) |
+| Local database | SQLite / sqflite |
+| Android integration | Kotlin, Android SDK and Gradle |
+| Encryption | cryptography, AES-256-GCM and PBKDF2-HMAC-SHA256 |
+| Authentication | local_auth |
+| OCR | Google ML Kit text recognition |
+| Reports | excel |
+| Optional cloud backup | Google Sign-In and Drive app-data API |
+| Testing | flutter_test and GitHub Actions |
 
 ## Platforms
 
-- **Android:** main application and primary development target.
-- **Windows and Linux:** limited desktop companion (manual generation in later development packages). Full mobile feature parity is pending.
-- macOS is used for development. A native macOS or iOS release is not part of the current plan.
+Android is the main development target. Windows and Linux companion work has limited scope and does not establish full feature parity. macOS is a development environment; native macOS and iOS releases are not currently planned.
 
 ## Getting started
 
-Install Flutter with a Dart SDK compatible with the constraint in pubspec.yaml, Android SDK and a compatible Java toolchain. Use `flutter doctor -v` to check the local environment.
+Install Flutter, Android SDK and a compatible Java toolchain. Check the SDK constraint in pubspec.yaml.
 
 ```bash
-git clone https://github.com/VIKNESHRAJD/LifeLedger.git
+git clone --branch open-readiness https://github.com/VIKNESHRAJD/LifeLedger.git
 cd LifeLedger
+flutter doctor -v
 flutter pub get
 flutter analyze
 flutter test
 flutter run
 ```
 
-For a debug APK, run `flutter build apk --debug`. Google Drive sign-in requires separate OAuth setup. For configuration, signing and updating an existing installation, see [development and installation](docs/DEVELOPMENT.md).
+To build a development APK:
 
-## How it works
-
-The application uses SQLite for ledger records and separate local repositories for personal tools. UI state is managed with Flutter widgets, ChangeNotifier and value notifiers. Reports and scheduling use recorded data. Selected backup archives are encrypted before export.
-
-```mermaid
-flowchart TD
-  A[Flutter screens] --> B[Ledger and module services]
-  B --> C[SQLite and local files]
-  B --> D[Reports and local analysis]
-  B --> E[Android platform services]
-  C --> F[Encrypted archive]
-  F --> G[Optional Google Drive]
+```bash
+flutter build apk --debug
 ```
 
-See [architecture and database](docs/ARCHITECTURE.md), [privacy](PRIVACY.md) and [backup notes](docs/BACKUP_RESTORE.md).
+The output is `build/app/outputs/flutter-apk/app-debug.apk`. A debug APK is not a production release. Do not replace an existing installation with a differently signed APK without verifying recovery first. Google Drive sign-in requires separate OAuth configuration.
 
-## Limitations
+## Security and privacy
 
-- The financial database and ordinary receipt files are not encrypted by the application at rest. An app lock and encrypted export do not imply whole-device encryption.
-- Backup coverage differs by archive type. Back up each relevant module before an update.
-- Forecasts are estimates based on recorded history. Health-related estimates are not medical guidance.
-- Google Drive archives do not provide automatic live cross-device synchronisation.
-- The newer development packages still need full Flutter, device and platform validation before publication.
-- English and Tamil support is partial. OCR results require manual review.
+The normal Android application uses screenshot protection and supports device authentication. Selected backup archives use AES-256-GCM with PBKDF2-HMAC-SHA256 (600,000 iterations). Google Drive integration uses the app-data scope rather than broad Drive access.
+
+The ordinary financial and receipt databases are not application-encrypted at rest. App locking is not equivalent to database encryption. Security review is partial; no independent audit or OWASP compliance certification is claimed. Production signing remains a release blocker.
+
+## Backup and recovery
+
+Ledger archives cover finance and organiser records. Complete recovery bundles also include local receipt images and display preferences. Separate protected module archives require their own backups. The encrypted backup format has a 14 MiB plaintext limit; receipt archives have an 8 MiB image limit. Ledger and receipt databases are separate, so recovery across them is not fully atomic.
+
+Keep an encrypted copy outside the device, retain its passphrase securely, and test restoration with fictional data on a spare installation. Google Drive backups are not automatic live cross-device synchronisation.
+
+## Development history
+
+| Version | Development focus |
+| --- | --- |
+| 1.1–1.5 | FieldNotes, finance, organisation, secure vault and Drive backup |
+| 1.6–1.9 | Receipts, local intelligence, predictive analytics and personalisation |
+| 2.0–2.4 | Complete edition, security, automation, reporting and Signal |
+| 2.5–2.10 | Aperture, Desk, Relay, Bloom, Scholar and Moments |
+| 2.12–2.17 | Luna, Horizon, Atlas, Rhythm, Nexus and Aura |
+| 2.18–2.23 | Synapse, Lumen, Aether, Prism, Selene Elite and Meridian |
+| 2.24–2.27 | Chronos, Aeon, Oracle, Sovereign and Academia |
+| 2.28 | AEGIS recovery |
+| 2.29 | CONTINUUM revision exchange |
+| 2.30–2.30.1 | CHRONOS adaptive planning and maintenance |
+| 2.31 | CORTEX local intelligence |
+
+This is a development history, not a list of verified GitHub releases.
+
+## OPEN readiness
+
+| Phase | Scope |
+| --- | --- |
+| 1–3 | Repository documentation and Apache-2.0 licensing |
+| 4 | Financial correctness and database integrity |
+| 5 | Automated tests and continuous integration |
+| 6 | Performance review |
+| 7 | Visual documentation and screenshot gallery |
+| 8 | Accessibility and isolated demonstration builds |
+| 9 | Android release checks and partial security review |
+| 10 | Backup verification and recovery improvements (local validation pending) |
+| 11–15 | Further security review, platform testing, maintainability, acceptance testing and release preparation |
+
+## Testing
+
+Run `flutter analyze` and `flutter test` before submitting changes. A local Phase 8 run reported 334 passing tests and no analysis issues. The separate demo APK was built and its package identity, debug status and absence of Internet permission were checked. These results apply to that run, not all future revisions.
+
+[GitHub Actions](https://github.com/VIKNESHRAJD/LifeLedger/actions) · [Phase 8 notes](docs/OPEN-PHASE8.md) · [Phase 9 review](docs/SECURITY-REVIEW-OPEN9.md)
+
+## Limitations and roadmap
+
+- Complete recovery is not atomic across every module.
+- English and Tamil localisation is partial.
+- OCR and predictions require user review.
+- Desktop feature parity and device accessibility testing remain incomplete.
+- Production signing, dependency advisory review and independent acceptance testing remain necessary.
 
 ## Contributing
 
-The [contribution guide](CONTRIBUTING.md) describes how to report bugs and test changes with fictional records. See [security reporting](SECURITY.md) for sensitive issues. I welcome practical feedback on installation, accessibility, accuracy and reliability.
+Use fictional data when reporting a bug. Include the app version, platform, reproduction steps and expected behaviour. Do not attach private databases, credentials, personal screenshots or backup archives. Review the [contributor onboarding guide](docs/visuals/COMMUNITY.md) and open an [issue](https://github.com/VIKNESHRAJD/LifeLedger/issues) for ordinary bugs. Avoid public disclosure of sensitive vulnerability details; confirm a private reporting channel with the maintainer first.
 
-## License and acknowledgements
+## License
 
-A project-level open-source license has not yet been selected. Public source availability does not itself grant redistribution rights. Third-party components keep their own licenses. See [dependency notes](THIRD_PARTY_NOTICES.md).
+LifeLedger is licensed under the [Apache License 2.0](LICENSE) on the open-readiness branch. Third-party dependencies and assets retain their respective licenses.
 
-Maintainer: [Vikneshraj D](https://github.com/VIKNESHRAJD).
-
-<!-- lifeledger-open-phase7:start -->
-## Visual overview
-
-![LifeLedger project graphic](docs/visuals/social-preview.png)
-
-See the [architecture diagram](docs/visuals/ARCHITECTURE.md), [demonstration guide](docs/visuals/DEMO.md) and [contributor onboarding](docs/visuals/COMMUNITY.md).
-<!-- lifeledger-open-phase7:end -->
-
-## Screenshots
-
-LifeLedger Demo on Android
-
-Library | Finance Studio | Appearance
-:---: | :---: | :---:
-![Library](docs/screenshots/library-overview.png) | ![Category icons](docs/screenshots/finance-category-icons.png) | ![Dark appearance](docs/screenshots/appearance-dark.png)
-
-[View all 10 demo screenshots](docs/screenshots/README.md)
-
+Maintainer: [Vikneshraj D](https://github.com/VIKNESHRAJD)
