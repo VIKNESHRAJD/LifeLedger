@@ -74,6 +74,21 @@ class Personalisation {
   }
   String t(String key) => language == 'ta' ? (_ta[key] ?? key) : key;
   static const _ta = <String, String>{
+    'Today': 'இன்று',
+    'Money': 'பணம்',
+    'Library': 'நூலகம்',
+    'You': 'நீங்கள்',
+    'Personalise home': 'முகப்பைத் தனிப்பயனாக்கு',
+    'Calendar': 'நாட்காட்டி',
+    'Explore': 'ஆராய்க',
+    'Finances': 'நிதி',
+    'Reports': 'அறிக்கைகள்',
+    'Personal tools': 'தனிப்பட்ட கருவிகள்',
+    'Create & reflect': 'உருவாக்கமும் சிந்தனையும்',
+    'Connect & discover': 'இணைத்தலும் கண்டறிதலும்',
+    'Schedule': 'அட்டவணை',
+    'Build momentum': 'முன்னேற்றம்',
+    'All dashboard cards hidden. Use Personalise home to restore them.': 'முகப்புப் பலகைகள் மறைக்கப்பட்டுள்ளன. அவற்றை மீண்டும் காட்ட முகப்பைத் தனிப்பயனாக்கவும்.',
     'Overview': 'முகப்பு',
     'Home': 'முகப்பு',
     'Ledger': 'வரவு செலவு',

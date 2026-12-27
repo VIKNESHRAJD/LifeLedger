@@ -1,4 +1,5 @@
 import 'prism_style.dart';
+import 'open_accessibility.dart';
 
 import 'dart:convert';
 import 'dart:math' as math;
@@ -168,10 +169,17 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
     super.dispose();
   }
 
-  ThemeData theme(bool dark) => AtlasAppearance.apply(
-    Nocturne.theme(dark, widget.store.personalisation.palette),
-    dark,
-  );
+  ThemeData theme(bool dark, {bool highContrast = false}) =>
+      AtlasAppearance.apply(
+        Nocturne.theme(dark, widget.store.personalisation.palette),
+        dark,
+        highContrast
+            ? AtlasStyle(
+                palette: AtlasAppearance.style.value.palette,
+                glass: false,
+              )
+            : null,
+      );
   @override
   Widget build(BuildContext context) => AtlasThemeHost(
     builder: (_) => MaterialApp(
@@ -179,6 +187,8 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
       debugShowCheckedModeBanner: false,
       theme: theme(false),
       darkTheme: theme(true),
+      highContrastTheme: theme(false, highContrast: true),
+      highContrastDarkTheme: theme(true, highContrast: true),
       themeMode: widget.store.dark ? ThemeMode.dark : ThemeMode.light,
       builder: (context, child) {
         final p = widget.store.personalisation;
@@ -525,7 +535,13 @@ class _LedgerShellState extends State<LedgerShell> {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final titles = ['Today', 'Money', 'Library', 'Plan', 'You'];
+    final titles = [
+      'Today',
+      'Money',
+      'Library',
+      'Plan',
+      'You',
+    ].map((label) => tr(context, label)).toList();
     return Scaffold(
       extendBody: true,
       appBar: AppBar(
@@ -576,14 +592,14 @@ class _LedgerShellState extends State<LedgerShell> {
             ),
           if (tab == 1)
             IconButton(
-              tooltip: 'Reports',
+              tooltip: tr(context, 'Reports'),
               icon: const Icon(Icons.bar_chart_rounded),
               onPressed: busy
                   ? null
                   : () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => NexusDetailPage(
-                          title: 'Reports',
+                          title: tr(context, 'Reports'),
                           children: insights(),
                         ),
                       ),
@@ -605,14 +621,7 @@ class _LedgerShellState extends State<LedgerShell> {
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       children: [
-                        Text(
-                          titles[tab],
-                          style: const TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1.1,
-                          ),
-                        ),
+                        OpenHeading(titles[tab]),
                         const SizedBox(height: 16),
                         if (tab == 0) ...home(),
                         if (tab == 2) NexusLibraryHub(store: widget.store),
@@ -661,6 +670,13 @@ class _LedgerShellState extends State<LedgerShell> {
       bottomNavigationBar: LumenDock(
         child: NavigationBar(
           animationDuration: PrismAppearance.duration(context, 180),
+          labelBehavior:
+              compactNavigation(
+                MediaQuery.sizeOf(context).width - 24,
+                MediaQuery.textScalerOf(context).scale(14) / 14,
+              )
+              ? NavigationDestinationLabelBehavior.onlyShowSelected
+              : NavigationDestinationLabelBehavior.alwaysShow,
           selectedIndex: tab,
           onDestinationSelected: (i) {
             PrismAppearance.tap(context);
@@ -676,7 +692,7 @@ class _LedgerShellState extends State<LedgerShell> {
                 ),
               ),
               selectedIcon: const Icon(Icons.space_dashboard),
-              label: 'Today',
+              label: titles[0],
             ),
             NavigationDestination(
               icon: Icon(
@@ -687,7 +703,7 @@ class _LedgerShellState extends State<LedgerShell> {
                 ),
               ),
               selectedIcon: const Icon(Icons.account_balance_wallet),
-              label: 'Money',
+              label: titles[1],
             ),
             NavigationDestination(
               icon: Icon(
@@ -698,7 +714,7 @@ class _LedgerShellState extends State<LedgerShell> {
                 ),
               ),
               selectedIcon: const Icon(Icons.auto_stories),
-              label: 'Library',
+              label: titles[2],
             ),
             NavigationDestination(
               icon: Icon(
@@ -709,7 +725,7 @@ class _LedgerShellState extends State<LedgerShell> {
                 ),
               ),
               selectedIcon: const Icon(Icons.calendar_month),
-              label: 'Plan',
+              label: titles[3],
             ),
             NavigationDestination(
               icon: Icon(
@@ -720,7 +736,7 @@ class _LedgerShellState extends State<LedgerShell> {
                 ),
               ),
               selectedIcon: const Icon(Icons.person),
-              label: 'You',
+              label: titles[4],
             ),
           ],
         ),
@@ -935,14 +951,7 @@ class _LedgerShellState extends State<LedgerShell> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -1.8,
-                ),
-              ),
+              OpenHeading(title),
               const SizedBox(height: 12),
               MonthStrip(
                 month: month,

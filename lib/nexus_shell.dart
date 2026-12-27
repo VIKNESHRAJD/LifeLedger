@@ -1,4 +1,6 @@
 import 'prism_style.dart';
+import 'open_accessibility.dart';
+import 'personalisation_page.dart';
 import 'prism_editor.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -104,7 +106,7 @@ class _SectionTitle extends StatelessWidget {
     child: Semantics(
       header: true,
       child: Text(
-        label,
+        tr(context, label),
         style: Theme.of(context).textTheme.titleLarge
             ?.copyWith(fontWeight: FontWeight.w700),
       ),
@@ -177,7 +179,7 @@ class NexusToday extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Personalise home',
+                    tooltip: tr(context, 'Personalise home'),
                     icon: const Icon(Icons.tune),
                     onPressed: () {
                       PrismAppearance.tap(context);
@@ -192,8 +194,11 @@ class NexusToday extends StatelessWidget {
               ),
               SizedBox(height: gap),
               if (visible.isEmpty)
-                const Text(
-                  'All dashboard cards hidden. Use Personalise home to restore them.',
+                Text(
+                  tr(
+                    context,
+                    'All dashboard cards hidden. Use Personalise home to restore them.',
+                  ),
                 ),
               LayoutBuilder(
                 builder: (context, box) {
@@ -247,7 +252,7 @@ class _QuickActions extends StatelessWidget {
             Icons.calendar_month,
             Icons.calendar_month_rounded,
           ),
-          label: 'Calendar',
+          label: tr(context, 'Calendar'),
           onTap: onPlan,
         ),
         _QuickAction(
@@ -256,7 +261,7 @@ class _QuickActions extends StatelessWidget {
             Icons.auto_stories,
             Icons.auto_stories_rounded,
           ),
-          label: 'Explore',
+          label: tr(context, 'Explore'),
           onTap: onLibrary,
         ),
         _QuickAction(
@@ -265,14 +270,16 @@ class _QuickActions extends StatelessWidget {
             Icons.account_balance_wallet,
             Icons.account_balance_wallet_rounded,
           ),
-          label: 'Finances',
+          label: tr(context, 'Finances'),
           onTap: onMoney,
         ),
       ];
-      if (box.maxWidth < 280 ||
-          scale > 1.35 ||
-          PrismAppearance.style.value.layout == 'Stacked' ||
-          PrismAppearance.style.value.textScale > 1.1) {
+      if (stackQuickActions(
+        box.maxWidth,
+        scale,
+        PrismAppearance.style.value.layout,
+        PrismAppearance.style.value.textScale,
+      )) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
