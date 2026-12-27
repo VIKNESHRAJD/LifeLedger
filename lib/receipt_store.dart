@@ -129,6 +129,32 @@ Future<List<ReceiptArchiveItem>> decodeReceipts(String raw) async {
   return items;
 }
 
+/// A duplicate is safe only when the stored identity and image agree.
+Future<bool> receiptAlreadyPresent(
+  List<Map<String, Object?>> found,
+  ReceiptArchiveItem item,
+) async {
+  if (found.isEmpty) return false;
+  final record = item.record;
+  if (found.length != 1 ||
+      found.single['id'] != record.id ||
+      found.single['hash'] != record.hash ||
+      found.single['extension'] != record.extension) {
+    throw const FormatException(
+      'Receipt identity conflict. No receipt merge completed.',
+    );
+  }
+  final image = found.single['image'];
+  if (image is! Uint8List ||
+      imageExtension(image) != record.extension ||
+      await receiptHash(image) != record.hash) {
+    throw const FormatException(
+      'Existing receipt image is damaged. Keep the source archive.',
+    );
+  }
+  return true;
+}
+
 class ReceiptRepository {
   Future<Database> open() async => openDatabase(
     p.join(await getDatabasesPath(), 'lifeledger_receipts.db'),
@@ -182,11 +208,11 @@ class ReceiptRepository {
         final row = item.record;
         final found = await tx.query(
           'receipts',
-          columns: ['id'],
+          columns: ['id', 'hash', 'extension', 'image'],
           where: 'id = ? OR hash = ?',
           whereArgs: [row.id, row.hash],
         );
-        if (found.isNotEmpty) {
+        if (await receiptAlreadyPresent(found, item)) {
           continue;
         }
         await tx.insert('receipts', {...row.toRow(), 'image': item.bytes});
@@ -211,6 +237,10 @@ class ReceiptRepository {
         throw const FormatException(
           'Archive exceeds 8 MiB. Export individual receipts instead.',
         );
+      }
+      if (imageExtension(data) != row.extension ||
+          await receiptHash(data) != row.hash) {
+        throw const FormatException('Receipt image does not match its record.');
       }
       list.add(ReceiptArchiveItem(row, data));
     }

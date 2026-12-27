@@ -851,8 +851,13 @@ class LedgerStore extends ChangeNotifier {
     LedgerSnapshot s, {
     Future<void> Function(Transaction)? beforeReplace,
     String? syncRevision,
+    Personalisation? restorePreferences,
+    bool? restoreDark,
   }) async {
     final validated = validatedLedgerRestore(s);
+    final cleanPreferences = restorePreferences == null
+        ? null
+        : Personalisation.decode(restorePreferences.encode());
     await _db!.transaction((t) async {
       if (beforeReplace != null) {
         await beforeReplace(t);
@@ -898,6 +903,18 @@ class LedgerStore extends ChangeNotifier {
         });
       }
       await batch.commit(noResult: true);
+      if (cleanPreferences != null) {
+        await t.insert('preferences', {
+          'key': 'personalisation',
+          'value': cleanPreferences.encode(),
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      if (restoreDark != null) {
+        await t.insert('preferences', {
+          'key': 'dark',
+          'value': restoreDark ? '1' : '0',
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
       if (syncRevision != null) {
         await t.insert('preferences', {
           'key': 'relay_revision_v1',
@@ -905,6 +922,8 @@ class LedgerStore extends ChangeNotifier {
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
     });
+    if (cleanPreferences != null) personalisation = cleanPreferences;
+    if (restoreDark != null) dark = restoreDark;
     await reload();
   }
 }

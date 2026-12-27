@@ -9,6 +9,7 @@ import 'app_security.dart';
 import 'ledger_data.dart';
 import 'ledger_export.dart';
 import 'receipt_store.dart';
+import 'sync_policy.dart';
 
 class CompletePage extends StatefulWidget {
   final LedgerStore store;
@@ -86,7 +87,9 @@ class _CompletePageState extends State<CompletePage> {
         'Some ledger receipt references have no local image. Recover the old receipts or use separate backups first.',
       );
     }
-    final encrypted = await encryptBackup(bundle.encode(), pass);
+    final serialized = bundle.encode();
+    await CompleteBackup.decode(serialized);
+    final encrypted = await encryptBackup(serialized, pass);
     if (!mounted) return;
     final saved = await saveDocument(
       'LifeLedger-complete-${dateKey(DateTime.now())}.json',
@@ -99,6 +102,23 @@ class _CompletePageState extends State<CompletePage> {
       );
     }
   });
+  Future<void> verify() async => run(() async {
+    final raw = await readBackup();
+    if (raw == null || !mounted) return;
+    final pass = await password(false);
+    if (pass == null || !mounted) return;
+    final bundle = await CompleteBackup.decode(await decryptBackup(raw, pass));
+    if (bundle.missingReferences.isNotEmpty) {
+      throw const FormatException(
+        'Backup contains missing receipt references.',
+      );
+    }
+    validatedLedgerRestore(bundle.ledger);
+    notice(
+      'Backup verified: ${bundle.ledger.entries.length} entries, '
+      '${bundle.receipts.length} receipt images. No data changed.',
+    );
+  });
   Future<void> restore() async => run(() async {
     final raw = await readBackup();
     if (raw == null || !mounted) return;
@@ -110,7 +130,11 @@ class _CompletePageState extends State<CompletePage> {
         'Backup contains missing receipt references. No data changed.',
       );
     }
+    validatedLedgerRestore(bundle.ledger);
     validateReceiptMerge(await repo.list(), bundle.receipts);
+    final preview = syncCanonical(
+      await widget.store.syncRead(readSyncSnapshot),
+    );
     if (!mounted) return;
     final ok = await confirm(
       'Replace all current finance and organiser records with ${bundle.ledger.entries.length} entries; merge ${bundle.receipts.length} receipt images without deleting unrelated receipts; restore display preferences. Export your current data first. Legacy archives and device lock are unchanged. The two databases cannot be restored atomically.',
@@ -128,15 +152,27 @@ class _CompletePageState extends State<CompletePage> {
         return;
       }
     }
+    if (syncCanonical(await widget.store.syncRead(readSyncSnapshot)) !=
+        preview) {
+      throw const FormatException('Ledger changed. Review the backup again.');
+    }
+    if (!mounted) return;
     // Receipts first so ledger links do not point to missing images on success.
     await repo.merge(bundle.receipts);
     try {
-      await widget.store.restoreSnapshot(bundle.ledger);
-      await widget.store.savePersonalisation(bundle.preferences);
-      await widget.store.setDark(bundle.dark);
+      await widget.store.restoreSnapshot(
+        bundle.ledger,
+        restorePreferences: bundle.preferences,
+        restoreDark: bundle.dark,
+        beforeReplace: (tx) async {
+          if (syncCanonical(await readSyncSnapshot(tx)) != preview) {
+            throw const FormatException('Ledger changed during recovery.');
+          }
+        },
+      );
     } catch (_) {
       notice(
-        'Receipt merge completed, but ledger or display restore did not finish. Do not delete the source archive. Check records and retry or restore your pre-upgrade copies.',
+        'Receipts may have been merged. Ledger or display recovery could not be confirmed. Keep the source and pre-restore copies. Reopen and verify records before retrying.',
       );
       return;
     }
@@ -166,6 +202,11 @@ class _CompletePageState extends State<CompletePage> {
             onPressed: busy ? null : export,
             icon: const Icon(Icons.cloud_upload_outlined),
             label: const Text('Export complete backup'),
+          ),
+          OutlinedButton.icon(
+            onPressed: busy ? null : verify,
+            icon: const Icon(Icons.verified_outlined),
+            label: const Text('Verify backup without restoring'),
           ),
           OutlinedButton.icon(
             onPressed: busy ? null : restore,
