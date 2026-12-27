@@ -89,3 +89,14 @@ Maintainer: [Vikneshraj D](https://github.com/VIKNESHRAJD).
 
 See the [architecture diagram](docs/visuals/ARCHITECTURE.md), [demonstration guide](docs/visuals/DEMO.md) and [contributor onboarding](docs/visuals/COMMUNITY.md).
 <!-- lifeledger-open-phase7:end -->
+
+## Screenshots
+
+LifeLedger Demo on Android
+
+Library | Finance Studio | Appearance
+:---: | :---: | :---:
+![Library](docs/screenshots/library-overview.png) | ![Category icons](docs/screenshots/finance-category-icons.png) | ![Dark appearance](docs/screenshots/appearance-dark.png)
+
+[View all 10 demo screenshots](docs/screenshots/README.md)
+
