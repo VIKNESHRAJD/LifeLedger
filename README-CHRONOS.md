@@ -1,21 +1,45 @@
-# LifeLedger V2.24.0 — CHRONOS
-Upgrade only from V2.23.0 MERIDIAN. Source backup is not a phone data backup. Export your backup separately. No new dependencies, signing changes, new permissions or DB migration.
+# LifeLedger 2.30.0 — C H R O N O S
+Incremental source upgrade from installed 2.29.0 CONTINUUM. Android, Windows and Linux only. macOS may still be used as an Android development host.
 
-    cd ~/Downloads
-    unzip -o LifeLedger-V2.24.0-Chronos.zip
-    cd lifeledger_v2240
-    bash install.sh "$HOME/Projects/LifeLedger"
+## Android
+Before starting, verify your existing project version, commit your source and make a separate device data backup. The installer backs up source files only; it does not touch installed phone data, Android signing, or dependencies.
+```sh
+cd ~/Downloads
+unzip LifeLedger-V2.30.0-Chronos.zip
+cd lifeledger_v2300
+bash install.sh "$HOME/Projects/LifeLedger"
+cd ~/Projects/LifeLedger
+grep '^version:' pubspec.yaml
+flutter analyze
+flutter test
+bash build_drive_apk.sh "$HOME/Projects/LifeLedger" release
+```
+Expected version 2.30.0+46 when upgrading from 2.29.0+45. Stop if analysis or tests fail. Test the APK on a device before distributing. Keep signing identity for in-place Android updates.
 
-If your base is 2.23.0+39, expected new version is 2.24.0+40. Installer checks the patch and then runs formatter, analyzer and all tests. Stop if any fail.
+## Using CHRONOS
+Open the existing Chronos or Oracle page and choose the adaptive planning card. Add a study, exam, assignment or personal workload, with deadline and estimated duration. Set daily capacity, working hours, block length and breaks. Review seven-day proposals, then explicitly approve a day. Record completed sessions with actual start time and duration, or postpone/cancel an approved session. Reminders are optional and generic, using the existing Android reminder channel; notification permissions and OS scheduling restrictions apply. Desktop reminders are foreground schedule cues only.
+Academia has an explicit route to share anonymous exam/assignment deadline estimates (120 minutes each, editable). The archive remains locked when leaving its page; importing is a separate action. No notebook text or named academic records are copied.
 
-    cd ~/Projects/LifeLedger
-    grep '^version:' pubspec.yaml
-    flutter analyze
-    flutter test
-    bash build_drive_apk.sh "$HOME/Projects/LifeLedger" release
+## Intelligence and privacy
+The rule-based planner uses up to 28 previous days of completed focus/session logs. After at least 3 logged days, it can suggest a historically frequent focus hour. After 5 active days, it can adapt its capacity to the median logged total, bounded by the selected cap. Logged focus time is not a measure of quality or productivity. It avoids known commitments, uses conservative buffers and prioritises deadlines. Exam preparation is planned before the exam date. Proposals cannot silently replace approved events. Missing/invalid calendar inputs prevent approval. Review all output, especially commitments not recorded in the app.
+CHRONOS has its own app-private local JSON history and settings, not encrypted by CHRONOS and not included in existing AEGIS/Drive backup or sync. Do not store sensitive content in workload titles. No external AI, network service, or paid server is used.
 
-Open Plan or search for Rhythm, then open Chronos from its card or toolbar icon. Today: focus timer and dated study-task priority. Plan: choose category, hours and starting day for seven daily suggestions with acceptance/skip feedback. Insights: 7/28-day recorded focus calendar, category breakdown and CSV export. Timer offers 25, 45, 60 and 90 minutes and a five-minute break. It uses elapsed wall time; leaving the timer screen or killing the process loses an unsaved session. No background completion notification is guaranteed. Log only a genuinely completed session. Completed sessions are stored in the existing Rhythm history, not a separate database. Suggestions use Rhythm's history and feedback; three nearby sessions across at least two days are necessary for a learned label. Existing Organiser events and Scholar deadlines block timed suggestions; untimed events and external calendars are not checked. Normal timed events reserve an estimated 60 minutes. Calendar events are created only after approval. Existing reminder facilities handle those events; CHRONOS adds no autonomous reminder rescheduling. CSV contains daily numeric totals, unencrypted.
-
-Design research: https://developer.apple.com/design/human-interface-guidelines/charting-data and https://developer.android.com/guide/topics/ui/accessibility/apps. Apply direct labels, simple charts, accessible contrasting date cells and built-in touch controls; keep the existing Prism glass and theme settings. No heavy full-screen animation.
-
-Validation: Python patch checks on reconstructed Rhythm source; no full installed Flutter project or SDK in this environment. Confirm analyzer, tests, Android build and on-device behaviour before distribution.
+## Windows and Linux
+Copy the upgraded Android source tree (without build/signing secrets) and this release's desktop folder to your Windows/Linux machine with Flutter desktop tooling installed. Run the generator from the extracted release. Choose a new destination outside the Android source. The generator will not overwrite your previous project. Back up the previous desktop data separately.
+Linux:
+```sh
+python3 desktop/prepare_desktop.py "$HOME/Projects/LifeLedger" "$HOME/Projects/LifeLedger-Chronos"
+cd "$HOME/Projects/LifeLedger-Chronos"
+flutter run -d linux
+flutter build linux --release
+```
+Windows PowerShell:
+```powershell
+py desktop/prepare_desktop.py "$HOME\Projects\LifeLedger" "$HOME\Projects\LifeLedger-Chronos"
+cd "$HOME\Projects\LifeLedger-Chronos"
+flutter run -d windows
+flutter build windows --release
+```
+Desktop remains the CONTINUUM companion plus CHRONOS, not full mobile feature parity. It learns from its own local CHRONOS sessions and has no Android alarm integration. No macOS or iOS app is generated.
+## Validation status
+Flutter/Dart and platform SDKs were unavailable in the packaging environment. Source integration and packaging checks are not equivalent to passing Flutter analysis, widget tests, or native builds. Run the above checks locally.

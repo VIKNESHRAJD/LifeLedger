@@ -1,0 +1,3 @@
+# Design notes
+Apple design guidance (https://developer.apple.com/design/human-interface-guidelines/) informs visual hierarchy, feedback, readable contrast and adaptable interfaces. CHRONOS retains the LifeLedger appearance system and uses glass-like cards, restrained labels, explicit status, and a responsive layout rather than reproducing an Apple interface. Navigation is intentionally grouped into Today, Work and Schedule; approval is a visible action.
+Android alarm guidance (https://developer.android.com/develop/background-work/services/alarms/schedule) informs the generic reminder implementation. OS permissions, inexact scheduling and power management may affect delivery. Desktop foreground cues do not promise background notification delivery.
