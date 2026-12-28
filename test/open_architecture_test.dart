@@ -52,27 +52,25 @@ void main() {
       expect(restored.organiser, isEmpty);
     }
     expect(
-      () => snapshots.LedgerSnapshot.decode(
-        jsonEncode({...v3, 'accounts': []}),
-      ),
+      () =>
+          snapshots.LedgerSnapshot.decode(jsonEncode({...v3, 'accounts': []})),
       throwsFormatException,
     );
   });
 
   test('Ledger search keeps ordering and case-insensitive matching', () {
     const rows = [expense, income, expense];
-    expect(
-      models.filterLedgerEntries(rows, filter: 'All', query: 'fOoD'),
-      [expense, expense],
-    );
-    expect(
-      models.filterLedgerEntries(rows, filter: 'Income', query: ''),
-      [income],
-    );
-    expect(
-      models.filterLedgerEntries(rows, filter: 'Expense', query: 'TEA'),
-      [expense, expense],
-    );
+    expect(models.filterLedgerEntries(rows, filter: 'All', query: 'fOoD'), [
+      expense,
+      expense,
+    ]);
+    expect(models.filterLedgerEntries(rows, filter: 'Income', query: ''), [
+      income,
+    ]);
+    expect(models.filterLedgerEntries(rows, filter: 'Expense', query: 'TEA'), [
+      expense,
+      expense,
+    ]);
     expect(
       models.filterLedgerEntries(rows, filter: 'All', query: 'not found'),
       isEmpty,

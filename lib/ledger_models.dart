@@ -176,7 +176,6 @@ RecurringRule confirmedDueRule(
   return stored;
 }
 
-
 /// Filter a supplied monthly ledger without changing its order or contents.
 List<Entry> filterLedgerEntries(
   Iterable<Entry> rows, {
