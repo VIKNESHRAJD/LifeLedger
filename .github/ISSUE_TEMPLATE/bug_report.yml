@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible problem with LifeLedger.
+body:
+  - type: markdown
+    attributes:
+      value: "Use fictional records. Do not attach private data, backups, credentials, keys or unredacted screenshots. For security issues, follow SECURITY.md."
+  - type: input
+    id: version
+    attributes:
+      label: App version and platform
+      placeholder: "2.27.0, Android, device model"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitised logs or screenshots (optional)
