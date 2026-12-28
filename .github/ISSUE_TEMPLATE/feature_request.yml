@@ -1,0 +1,17 @@
+name: Feature or documentation improvement
+description: Suggest a focused improvement.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe the problem without including personal information.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested improvement
+      description: Consider offline use, accessibility and data privacy.
+    validations:
+      required: true

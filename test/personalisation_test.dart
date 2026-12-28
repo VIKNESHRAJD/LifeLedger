@@ -55,6 +55,33 @@ void main() {
     expect(p.greeting(DateTime(2026, 12, 16, 14)), 'Good afternoon, Vikki');
     expect(p.greeting(DateTime(2026, 12, 16, 20)), 'Good evening, Vikki');
   });
+  test('greeting changes at every local boundary and at midnight', () {
+    const p = Personalisation();
+    const examples = <(int, int, String)>[
+      (0, 0, 'Good night'),
+      (4, 59, 'Good night'),
+      (5, 0, 'Good morning'),
+      (11, 59, 'Good morning'),
+      (12, 0, 'Good afternoon'),
+      (16, 59, 'Good afternoon'),
+      (17, 0, 'Good evening'),
+      (20, 59, 'Good evening'),
+      (21, 0, 'Good night'),
+      (23, 59, 'Good night'),
+    ];
+    for (final (hour, minute, expected) in examples) {
+      final local = DateTime(2026, 12, 16, hour, minute);
+      expect(p.greeting(local), expected);
+      expect(p.greeting(local.toUtc()), expected);
+    }
+    expect(
+      const Personalisation(
+        language: 'ta',
+        name: 'Vikki',
+      ).greeting(DateTime(2026, 12, 16, 23)),
+      'இரவு வணக்கம், Vikki',
+    );
+  });
   testWidgets('date preference changes display only', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

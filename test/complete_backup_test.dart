@@ -90,6 +90,36 @@ void main() {
       throwsFormatException,
     );
   });
+  test('receipt transaction duplicate checks verify stored image', () async {
+    final a = await sample();
+    final row = <String, Object?>{...a.record.toRow(), 'image': a.bytes};
+    expect(await receiptAlreadyPresent([], a), isFalse);
+    expect(await receiptAlreadyPresent([row], a), isTrue);
+    await expectLater(
+      receiptAlreadyPresent([row, row], a),
+      throwsFormatException,
+    );
+    await expectLater(
+      receiptAlreadyPresent([row], await sample(ref: other)),
+      throwsFormatException,
+    );
+    await expectLater(
+      receiptAlreadyPresent([row], await sample(marker: 9)),
+      throwsFormatException,
+    );
+    await expectLater(
+      receiptAlreadyPresent([
+        {...row, 'image': (await sample(marker: 9)).bytes},
+      ], a),
+      throwsFormatException,
+    );
+    await expectLater(
+      receiptAlreadyPresent([
+        {...row, 'extension': 'png'},
+      ], a),
+      throwsFormatException,
+    );
+  });
   test('same image with same ID is accepted', () async {
     final a = await sample();
     expect(() => validateReceiptMerge([a.record], [a]), returnsNormally);

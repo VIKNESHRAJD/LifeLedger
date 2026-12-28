@@ -1,0 +1,17 @@
+digraph LifeLedger {
+  graph [bgcolor="#F6F3EB", pad="0.36", ranksep="0.52", nodesep="0.30", fontname="DejaVu Sans", label="LifeLedger | Application architecture", labelloc=t, fontsize=25, fontcolor="#26352F", dpi=130, splines=ortho];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, margin="0.24,0.16", color="#B6BEB2", fillcolor="#FFFFFF", fontcolor="#26352F"];
+  edge [color="#849187", arrowsize=0.65, penwidth=1.4];
+  ui [label="Flutter application\nmain.dart · nexus_shell.dart", fillcolor="#DCE9E0"];
+  ledger [label="Finance / planning\nLedgerStore"];
+  modules [label="Personal modules\nScholar · Moments · Academia · Selene"];
+  reports [label="Reports and analysis\nLedger data"];
+  sqlite [label="SQLite\nentries · accounts · budgets", fillcolor="#F4E8CD"];
+  local [label="Module repositories\nLocal files / Android storage", fillcolor="#F4E8CD"];
+  export [label="Supported archive export\nLedger / complete archive"];
+  crypto [label="Password-based encryption\nbackup_crypto.dart"];
+  drive [label="Optional Google Drive\nEncrypted backup archive", fillcolor="#DCE9E0"];
+  ui -> ledger; ui -> modules; ledger -> reports; ledger -> sqlite; modules -> local; ledger -> export; export -> crypto; crypto -> drive;
+  {rank=same; ledger; modules}
+  {rank=same; reports; sqlite; local; export}
+}

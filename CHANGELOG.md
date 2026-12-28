@@ -1,0 +1,67 @@
+# Changelog
+
+This is the version index for LifeLedger. The original per-version notes remain in the repository. Entries describe development changes, not proof of publication or successful device testing.
+
+## Development after the current GitHub baseline
+
+The reviewed GitHub main branch contains 2.27.0+43. The following later source packages were available for review. They are not yet confirmed as published in this repository.
+
+| Version | Changes |
+| --- | --- |
+| 2.31.0 — CORTEX | Local logistic and ridge regression, spending smoothing, unusual-spending review and chronological backtests. Suggestions retain explanations and require approval before scheduling. |
+| 2.30.1 — CHRONOS refinement | Correct local-time greetings, refresh on resume and date changes, remove stale version labels, and centralise release information in About. |
+| 2.30.0 — CHRONOS | Adaptive planning, routine and workload summaries, exam preparation, postponement tracking and optional session alerts. |
+| 2.29.0 — CONTINUUM | Encrypted revision exchange, checkpoint verification, limited conflict handling and separate Windows/Linux companion generation. |
+| 2.28.0 — AEGIS | Portable encrypted journal/notebook archives, recovery keys, rollback checks and launcher-level module authentication preferences. |
+
+A separate appearance patch for 2.31.0 sets Gold, light mode and glass on for new installations; saved appearance choices should be preserved. No additional version number was assigned to this patch.
+
+## Earlier source history
+
+| Version | Main changes |
+| --- | --- |
+| [2.27.0 — SOVEREIGN / ACADEMIA](CHANGELOG-v2.27.0.md) | Encrypted academic workspace, semesters, subjects, revision, grades and research records. |
+| [2.26.0 — ORACLE](CHANGELOG-v2.26.0.md) | Adaptive seven-day planning, conflict checks and explicit approval. |
+| [2.25.0 — AEON](CHANGELOG-v2.25.0.md) | Activity insights across focus, habits, goals and finances. |
+| [2.24.0 — CHRONOS](CHANGELOG-v2.24.0.md) | Focus timer, free-window detection and study scheduling suggestions. |
+| [2.23.0 — MERIDIAN](CHANGELOG-v2.23.0.md) | Spending estimates, recurring candidates, budget rollover and statements. |
+| [2.22.0 — SELENE ELITE](CHANGELOG-v2.22.0.md) | Cycle estimates, monthly reports, optional reminders and access lock. |
+| [2.21.1 — PRISM hotfix](CHANGELOG-v2.21.1.md) | Compilation and reorder fixes; upgrade path from Aether. |
+| [2.21.0 — PRISM](CHANGELOG-v2.21.0.md) | Dashboard customisation, glass finishes, palettes, typography and haptics. |
+| 2.20.0 — AETHER | Custom categories, monthly category limits, encrypted Android diary and selected notes, and cycle phase education. Source package notes reviewed. |
+| [2.19.0 — LUMEN](CHANGELOG-v2.19.0.md) | Feature finder, grouped navigation and dashboard refinement. |
+| [2.18.0 — SYNAPSE](CHANGELOG-v2.18.0.md) | Local suggestions based on recorded tasks, notes and progress. |
+| [2.17.1 — SELENE GLASS](CHANGELOG-v2.17.1.md) | Independent rose themes, wellness logs and history-based cycle estimates. |
+| [2.17.0 — AURA](CHANGELOG-v2.17.0.md) | Local assistant, shorter navigation and expanded palettes. |
+| [2.16.0 — NEXUS](CHANGELOG-v2.16.0.md) | Five-tab shell and linked personal records. |
+| [2.15.0 — RHYTHM](CHANGELOG-v2.15.0.md) | Focus history and heuristic scheduling suggestions. |
+| [2.14.0 — ATLAS](CHANGELOG-v2.14.0.md) | Unified calendar and agenda. |
+| [2.13.0 — HORIZON](CHANGELOG-v2.13.0.md) | Goals, habits, vision board; LUNA renamed SELENE. |
+| [2.12.0 — LUNA](CHANGELOG-v2.12.0.md) | Optional cycle tracking and history. |
+| [2.10.0 — MOMENTS](CHANGELOG-v2.10.0.md) | Diary, mood, memories and timeline. |
+| [2.9.0 — SCHOLAR](CHANGELOG-v2.9.0.md) | Notes and tasks workspace, themes and light/dark modes. |
+| [2.8.0 — BLOOM](CHANGELOG-v2.8.0.md) | Personal profile, daily dashboard and appearance changes. |
+| [2.7.0 — RELAY](CHANGELOG-v2.7.0.md) | Manual encrypted revision exchange. |
+| 2.6.0 — DESK | Desktop workspace development, recorded in earlier project archive history. |
+| [2.5.0 — APERTURE](CHANGELOG-v2.5.0.md) | Neutral appearance and mixed Tamil/English OCR option. |
+| [2.4.0 — SIGNAL](CHANGELOG-v2.4.0.md) | Local conversational assistant and structured follow-ups. |
+| [2.3.1 — NOCTURNE](CHANGELOG-v2.3.1.md) | Light/dark appearance and dashboard hierarchy. |
+| [2.3.0 — Reporting Studio](CHANGELOG-v2.3.0.md) | Financial analysis and improved navigation. |
+| [2.2.0 — Background Automation](CHANGELOG-v2.2.0.md) | Grouped reminders and due-record review. |
+| [2.1.0 — Advanced Security](CHANGELOG-v2.1.0.md) | Privacy diagnostics and hardened backup parsing. |
+| [2.0.1 — Stability and Drive fix](CHANGELOG-v2.0.1.md) | Google sign-in and Drive error handling. |
+| [2.0.0 — Complete Edition](CHANGELOG-v2.0.0.md) | Encrypted recovery bundle and receipt integrity checks. |
+| [1.9.0 — Personalisation](CHANGELOG-v1.9.0.md) | Profile, partial English/Tamil support and appearance settings. |
+| [1.8.0 — Predictive Analytics](CHANGELOG-v1.8.0.md) | Historical financial estimates and error reporting. |
+| [1.7.0 — Personal Intelligence](CHANGELOG-v1.7.0.md) | Local assistant and explicit expense draft review. |
+| [1.6.1 / 1.7.1 — Receipt repair](CHANGELOG-receipt-fix.md) | Independent receipt storage and manual OCR correction. |
+| [1.6.0 — Receipt Intelligence](CHANGELOG-v1.6.0.md) | Receipt capture, text recognition and duplicate detection. |
+| [1.5.0 — Google Drive Automation](CHANGELOG-v1.5.0.md) | Optional encrypted archive upload and recovery. |
+| [1.4.0 — Secure Vault](CHANGELOG-v1.4.0.md) | Encrypted document import and device security; later receipt repair removed its regular UI entry point. |
+| [1.3.0 — Personal Organisation](CHANGELOG-v1.3.0.md) | Calendar, tasks, bill reminders and renewals. |
+| 1.2.0 — Financial Intelligence | Earlier financial analysis and budgeting development. |
+| 1.1.0 — FieldNotes | Earlier interface development, recorded in project archive history. |
+
+No verified 2.11.0 notes were located. Missing versions are left undocumented rather than inferred.
+
+See [ROADMAP.md](ROADMAP.md) for work not yet completed.

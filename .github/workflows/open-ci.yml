@@ -1,0 +1,69 @@
+name: LifeLedger quality checks
+on:
+  push:
+    branches: [main, open-readiness]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * 1"
+permissions:
+  contents: read
+concurrency:
+  group: open-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/check_ledger_sqlite.py
+      - run: python3 scripts/check_architecture.py
+      - run: python3 scripts/test_uat.py
+      - run: python3 scripts/test_release_candidate.py
+      - run: python3 scripts/test_open_readiness.py
+      - run: python3 scripts/check_open_readiness.py
+      - run: python3 scripts/test_release_policy.py
+      - run: python3 scripts/check_docs.py
+      - run: python3 scripts/open_checks.py preflight
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: false
+      - run: flutter --version
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test --coverage
+      - run: python3 scripts/open_checks.py coverage
+      - run: python3 scripts/open_checks.py licenses
+      - run: flutter pub deps --json > dependency-inventory.json
+      - run: flutter pub outdated --json > dependency-outdated.json
+      - run: flutter build apk --debug
+      - run: python3 scripts/open_checks.py apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-ci-evidence
+          path: |
+            coverage/lcov.info
+            dependency-inventory.json
+            dependency-outdated.json
+            open-license-inventory.json
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/flutter-apk/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 7

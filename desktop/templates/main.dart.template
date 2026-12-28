@@ -1,0 +1,522 @@
+import 'dart:io';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart' as sql;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'about_page.dart';
+import 'chronos_adaptive_page.dart';
+import 'cortex_page.dart';
+import 'ledger_data.dart';
+import 'sync_page.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ContinuumDesktop());
+}
+
+/// Format integer paise without a floating-point conversion.
+String desktopAmount(int paise) {
+  final magnitude = paise.abs();
+  return '${paise < 0 ? '-' : ''}${magnitude ~/ 100}.'
+      '${(magnitude % 100).toString().padLeft(2, '0')}';
+}
+
+class ContinuumDesktop extends StatefulWidget {
+  const ContinuumDesktop({super.key});
+
+  @override
+  State<ContinuumDesktop> createState() => _ContinuumDesktopState();
+}
+
+class _ContinuumDesktopState extends State<ContinuumDesktop> {
+  LedgerStore? _store;
+  bool failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    open();
+  }
+
+  Future<void> open() async {
+    LedgerStore? candidate;
+    try {
+      if (!Platform.isWindows && !Platform.isLinux) {
+        throw UnsupportedError('Windows and Linux only');
+      }
+      sqfliteFfiInit();
+      sql.databaseFactory = databaseFactoryFfi;
+      final support = await getApplicationSupportDirectory();
+      final dir = await Directory(p.join(support.path, 'continuum-ledger'))
+          .create(recursive: true);
+      candidate = LedgerStore(databasePath: p.join(dir.path, 'lifeledger_v1.db'));
+      await candidate.open();
+      if (!mounted) {
+        await candidate.close();
+        candidate.dispose();
+        return;
+      }
+      candidate.addListener(refresh);
+      setState(() {
+        _store = candidate;
+        failed = false;
+      });
+    } catch (_) {
+      if (candidate != null) {
+        try {
+          await candidate.close();
+        } finally {
+          candidate.dispose();
+        }
+      }
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  void refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _store?.removeListener(refresh);
+    _store?.dispose();
+    // The app's database remains open for the process lifetime. Do not close
+    // it underneath an in-flight shared ledger operation during window exit.
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = _store;
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'LifeLedger',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xffa67c28)),
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xffe3ba62),
+          brightness: Brightness.dark,
+        ),
+      ),
+      themeMode: store?.dark == true ? ThemeMode.dark : ThemeMode.light,
+      home: store == null
+          ? Scaffold(
+              body: Center(
+                child: failed
+                    ? const Text('Local ledger unavailable. Check desktop storage and SQLite.')
+                    : const CircularProgressIndicator(),
+              ),
+            )
+          : DesktopLedger(store: store),
+    );
+  }
+}
+
+class DesktopLedger extends StatelessWidget {
+  final LedgerStore store;
+  const DesktopLedger({super.key, required this.store});
+
+  void notice(BuildContext context, String text) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
+
+  Future<void> edit(BuildContext context, [Entry? existing]) async {
+    final entry = await showDialog<Entry>(
+      context: context,
+      builder: (_) => EntryForm(
+        existing: existing,
+        accounts: List<MoneyAccount>.of(store.accounts),
+        custom: List<String>.of(store.custom),
+      ),
+    );
+    if (entry == null || !context.mounted) return;
+    try {
+      await store.save(entry);
+    } catch (_) {
+      if (context.mounted) notice(context, 'Could not save transaction.');
+    }
+  }
+
+  Future<void> remove(BuildContext context, Entry entry) async {
+    final id = entry.id;
+    if (id == null) return;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete transaction?'),
+        content: Text(entry.title),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (yes != true || !context.mounted) return;
+    try {
+      await store.remove(id);
+    } catch (_) {
+      if (context.mounted) notice(context, 'Could not delete transaction.');
+    }
+  }
+
+  Future<void> addAccount(BuildContext context) async {
+    final account = await showDialog<MoneyAccount>(
+      context: context,
+      builder: (_) => const DesktopAccountForm(),
+    );
+    if (account == null || !context.mounted) return;
+    try {
+      await store.saveAccount(account);
+    } catch (_) {
+      if (context.mounted) notice(context, 'Could not save account.');
+    }
+  }
+
+  void showAccounts(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Accounts'),
+        content: SizedBox(
+          width: 440,
+          child: ListenableBuilder(
+            listenable: store,
+            builder: (context, _) => ListView(
+              shrinkWrap: true,
+              children: [
+                for (final a in store.accounts)
+                  ListTile(
+                    title: Text(a.name),
+                    subtitle: Text('₹${desktopAmount(accountBalance(a, store.entries, store.transfers))}'),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
+  void navigate(BuildContext context, String page) {
+    if (page == 'add-account') {
+      addAccount(context);
+      return;
+    }
+    if (page == 'accounts') {
+      showAccounts(context);
+      return;
+    }
+    final Widget destination = switch (page) {
+      'sync' => SyncPage(store: store, desktop: true),
+      'chronos' => ChronosAdaptivePage(store: store),
+      'cortex' => CortexPage(store: store),
+      _ => AboutPage(preferences: store.personalisation),
+    };
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => destination));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('LifeLedger'),
+      actions: [
+        IconButton(
+          tooltip: 'Switch appearance',
+          onPressed: () async {
+            try {
+              await store.setDark(!store.dark);
+            } catch (_) {
+              if (context.mounted) notice(context, 'Could not change appearance.');
+            }
+          },
+          icon: Icon(store.dark ? Icons.light_mode : Icons.dark_mode),
+        ),
+        PopupMenuButton<String>(
+          tooltip: 'Open workspace',
+          onSelected: (value) => navigate(context, value),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'accounts', child: Text('Accounts')),
+            PopupMenuItem(value: 'add-account', child: Text('Add account')),
+            PopupMenuItem(value: 'sync', child: Text('Continuum')),
+            PopupMenuItem(value: 'chronos', child: Text('Chronos')),
+            PopupMenuItem(value: 'cortex', child: Text('Cortex')),
+            PopupMenuItem(value: 'about', child: Text('About')),
+          ],
+        ),
+      ],
+    ),
+    body: ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final totals = Totals.of(store.entries);
+        final accountNames = {for (final a in store.accounts) a.id: a.name};
+        return Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1080),
+            child: ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: store.entries.length + 1,
+              itemBuilder: (context, i) {
+                if (i == 0) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Transactions', style: Theme.of(context).textTheme.headlineMedium),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          Chip(label: Text('Income ₹${desktopAmount(totals.income)}')),
+                          Chip(label: Text('Expense ₹${desktopAmount(totals.expense)}')),
+                          Chip(label: Text('Net ₹${desktopAmount(totals.net)}')),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => edit(context),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add transaction'),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text('Local ledger. No desktop biometric lock; use OS account protection.'),
+                      if (store.entries.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Text('No transactions. Add one or import a checkpoint.'),
+                        ),
+                    ],
+                  );
+                }
+                final e = store.entries[i - 1];
+                return Card(
+                  child: ListTile(
+                    title: Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    subtitle: Text('${e.date} · ${e.category}\n${accountNames[e.accountId] ?? e.accountId} · ${e.income ? '+' : '−'}₹${desktopAmount(e.paise)}'),
+                    trailing: PopupMenuButton<String>(
+                      tooltip: 'Transaction actions',
+                      onSelected: (value) {
+                        if (value == 'edit') {
+                          edit(context, e);
+                        } else {
+                          remove(context, e);
+                        }
+                      },
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(value: 'edit', child: Text('Edit')),
+                        PopupMenuItem(value: 'delete', child: Text('Delete')),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+class EntryForm extends StatefulWidget {
+  final Entry? existing;
+  final List<MoneyAccount> accounts;
+  final List<String> custom;
+  const EntryForm({
+    super.key,
+    this.existing,
+    required this.accounts,
+    required this.custom,
+  });
+
+  @override
+  State<EntryForm> createState() => _EntryFormState();
+}
+
+class _EntryFormState extends State<EntryForm> {
+  final title = TextEditingController();
+  final amount = TextEditingController();
+  bool income = false;
+  String? accountId;
+  String category = 'Other';
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    if (e != null) {
+      title.text = e.title;
+      amount.text = desktopAmount(e.paise);
+      income = e.income;
+      accountId = e.accountId;
+      category = e.category;
+    } else if (widget.accounts.length == 1) {
+      accountId = widget.accounts.single.id;
+    }
+  }
+
+  @override
+  void dispose() {
+    title.dispose();
+    amount.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    final paise = parsePaise(amount.text);
+    final old = widget.existing;
+    if (title.text.trim().isEmpty || paise == null || accountId == null) {
+      setState(() => error = 'Enter a title, positive amount and account.');
+      return;
+    }
+    try {
+      final entry = old == null
+          ? Entry.fromMap({
+              'title': title.text.trim(),
+              'category': category,
+              'date': dateKey(DateTime.now()),
+              'paise': paise,
+              'income': income ? 1 : 0,
+              'account_id': accountId,
+            })
+          : Entry.fromMap({...old.toMap(), 'title': title.text.trim(), 'paise': paise});
+      Navigator.pop(context, entry);
+    } on FormatException {
+      setState(() => error = 'Check the title and amount.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final choices = <String>{
+      ...(income ? incomeCategories : categories),
+      ...widget.custom,
+      'Other',
+    }.toList();
+    return AlertDialog(
+      title: Text(widget.existing == null ? 'New transaction' : 'Edit transaction'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: title, maxLength: 120, decoration: const InputDecoration(labelText: 'Title')),
+            TextField(
+              controller: amount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: 'Amount (INR)', errorText: error),
+            ),
+            SwitchListTile(
+              title: const Text('Income'),
+              value: income,
+              onChanged: widget.existing != null ? null : (v) => setState(() {
+                income = v;
+                category = 'Other';
+              }),
+            ),
+            if (widget.existing == null) ...[
+              DropdownButton<String>(
+                key: const ValueKey('desktop-account'),
+                isExpanded: true,
+                hint: const Text('Select account'),
+                value: accountId,
+                items: [
+                  for (final a in widget.accounts)
+                    DropdownMenuItem(value: a.id, child: Text(a.name, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (value) => setState(() => accountId = value),
+              ),
+              DropdownButton<String>(
+                isExpanded: true,
+                value: category,
+                items: [
+                  for (final c in choices) DropdownMenuItem(value: c, child: Text(c, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (value) {
+                  if (value != null) setState(() => category = value);
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(onPressed: submit, child: const Text('Save')),
+      ],
+    );
+  }
+}
+
+class DesktopAccountForm extends StatefulWidget {
+  const DesktopAccountForm({super.key});
+
+  @override
+  State<DesktopAccountForm> createState() => _DesktopAccountFormState();
+}
+
+class _DesktopAccountFormState extends State<DesktopAccountForm> {
+  final name = TextEditingController();
+  String kind = 'Cash';
+  String? error;
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  void submit() {
+    try {
+      final account = MoneyAccount.fromMap({
+        'id': newId(), 'name': name.text.trim(), 'kind': kind, 'opening': 0,
+      });
+      Navigator.pop(context, account);
+    } on FormatException {
+      setState(() => error = 'Enter an account name.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Add account'),
+    content: SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: name,
+            maxLength: 60,
+            decoration: InputDecoration(labelText: 'Name', errorText: error),
+          ),
+          DropdownButton<String>(
+            isExpanded: true,
+            value: kind,
+            items: [
+              for (final k in accountKinds) DropdownMenuItem(value: k, child: Text(k)),
+            ],
+            onChanged: (value) {
+              if (value != null) setState(() => kind = value);
+            },
+          ),
+          const Text('Opening balance: ₹0.00'),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      FilledButton(onPressed: submit, child: const Text('Save')),
+    ],
+  );
+}

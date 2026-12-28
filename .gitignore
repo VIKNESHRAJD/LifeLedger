@@ -46,3 +46,46 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+!.env.sample
+**/key.properties
+**/local.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+**/client_secret*.json
+**/service-account*.json
+**/google-services.json
+
+# Private exports and application data
+*.apk
+*.aab
+*.bak
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+/private/
+/backups/
+/exports/
+/release-artifacts/
+
+# Local acceptance evidence (never publish private records)
+/uat-results/
+
+# Local signing and binary artifacts
+/open-license-inventory.json
+/dependency-inventory.json
+android/key.properties
+android/local.properties
+
+# Local signing and binary artifacts
+/dependency-outdated.json

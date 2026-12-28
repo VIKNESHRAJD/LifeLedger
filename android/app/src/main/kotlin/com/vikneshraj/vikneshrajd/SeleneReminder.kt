@@ -98,7 +98,7 @@ class SeleneReminder : BroadcastReceiver() {
         try {
             manager(c).notify(id,builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("LifeLedger").setContentText("You have a private check-in.")
-                .setContentIntent(tap).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build())
+                .setContentIntent(tap).setAutoCancel(true).setVisibility(Notification.VISIBILITY_SECRET).build())
         } catch (_: SecurityException) {}
     }
 }

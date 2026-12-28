@@ -1,0 +1,50 @@
+# LifeLedger 2.31.0 (CORTEX) — release notes draft
+
+LifeLedger is a local-first Flutter application for personal finance, planning,
+notes, academic organisation and optional wellness tracking. CORTEX adds
+local analysis of recorded spending, habits and focus sessions. OPEN readiness
+work includes financial integrity tests, accessibility, documentation,
+recovery and privacy improvements, and release validation.
+
+## Included
+
+- Income, expenses, accounts, transfers, budgets, recurring entries and reports.
+- Finance Studio, receipt review, Excel/CSV export and local statistics.
+- Organiser, Atlas, Rhythm, Scholar, Academia, Moments and Selene.
+- Chronos adaptive planning, Cortex local analysis and selected encrypted
+  archive/exchange tools including Aegis and Continuum.
+- Light and dark themes, customizable palettes and glass-style surfaces.
+
+## Distribution scope
+
+Android direct-distribution candidate only. Windows and Linux limited companion
+source exists, but this Android package does not include desktop binaries.
+macOS and iOS are not release targets. No Play Store listing is implied.
+
+## Limitations
+
+Predictions are estimates, not guarantees. Selene is not a diagnostic tool
+or reliable contraception method. Local financial and receipt databases are
+not application-encrypted at rest. Some module recovery is separate and
+complete recovery across stores is not atomic. OCR suggestions require review.
+English/Tamil localization is partial. Google Drive depends on valid OAuth
+configuration and is not automatic live synchronization.
+
+## Installation and integrity
+
+Verify the APK SHA-256 against the checksum file from the trusted release
+channel and confirm the app's expected signing identity. A prior build signed
+with a different key cannot normally be updated in place. Do not uninstall an
+installation containing personal data to force the update; first establish
+verified recovery on an isolated test installation.
+
+The source is Apache-2.0; third-party licenses and notices retain their own
+terms. Review the license inventory and actual included native dependencies.
+
+## Publication review
+
+This is a draft, not an announcement. Before publishing, the maintainer must
+review the final artifact, independently approved signing certificate,
+actual acceptance runs, CI, dependency advisories, license notices, and
+unresolved issues. Do not claim independent audits, device adoption or any
+specific test result unless confirmed for this exact candidate.

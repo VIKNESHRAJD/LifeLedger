@@ -162,17 +162,25 @@ class _MeridianPanelState extends State<MeridianPanel> {
     }
     setState(() => saving = true);
     try {
-      final latest = meridianRollovers(
-        widget.store.budgets,
-        widget.store.entries,
-        target,
-        DateTime.now(),
-      ).where((b) => b.category == row.category && b.target == row.target);
-      if (latest.length != 1 || latest.single.proposed(useCarry) != amount) {
-        throw StateError('Budget changed');
-      }
-      await widget.store.saveBudget(
+      await widget.store.createBudget(
         SpendingBudget(row.target, row.category, amount),
+        verify: (t) async {
+          // Recalculate from persisted records inside the insert transaction.
+          final budgets = (await t.query('budgets'))
+              .map(SpendingBudget.fromMap)
+              .toList();
+          final entries = (await t.query('entries')).map(Entry.fromMap);
+          final latest = meridianRollovers(
+            budgets,
+            entries,
+            DateTime.parse('${row.target}-01'),
+            DateTime.now(),
+          ).where((b) => b.category == row.category && b.target == row.target);
+          if (latest.length != 1 ||
+              latest.single.proposed(useCarry) != amount) {
+            throw StateError('Budget changed');
+          }
+        },
       );
       if (mounted) {
         ScaffoldMessenger.of(context)

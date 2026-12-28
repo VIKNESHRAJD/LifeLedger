@@ -1,0 +1,141 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart' as sql;
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:lifeledger_continuum/continuum_documents.dart';
+import 'package:lifeledger_continuum/ledger_data.dart';
+import 'package:lifeledger_continuum/main.dart';
+import 'package:lifeledger_continuum/sync_policy.dart';
+
+void main() {
+  sqfliteFfiInit();
+  sql.databaseFactory = databaseFactoryFfi;
+  const cash = MoneyAccount('cash', 'Demo cash', 'Cash', 1000);
+  const entry = Entry(
+    title: 'Tea',
+    category: 'Food',
+    date: '2026-01-01',
+    paise: 101,
+    income: false,
+    accountId: 'cash',
+  );
+
+  test('Desktop formats integer paise exactly', () {
+    expect(desktopAmount(101), '1.01');
+    expect(desktopAmount(-5), '-0.05');
+    expect(desktopAmount(99999999999), '999999999.99');
+  });
+
+  test('Isolated native SQLite ledger persists and checks integrity', () async {
+    final dir = await Directory.systemTemp.createTemp('lifeledger-desktop-');
+    final path = p.join(dir.path, 'ledger.db');
+    final store = LedgerStore(databasePath: path);
+    try {
+      await store.open();
+      await store.saveAccount(cash);
+      await store.save(entry);
+      await store.save(entry);
+      final digest = await syncDigest(store.snapshot);
+      await store.close();
+      await store.open();
+      expect(store.entries.length, 2);
+      expect(Totals.of(store.entries).expense, 202);
+      expect(await syncDigest(store.snapshot), digest);
+      final check = await store.syncRead((tx) => tx.rawQuery('PRAGMA integrity_check'));
+      expect(check.single.values.single, 'ok');
+      expect(await store.syncRead((tx) => tx.rawQuery('PRAGMA foreign_key_check')), isEmpty);
+      await expectLater(
+        store.save(Entry.fromMap({...entry.toMap(), 'account_id': 'missing'})),
+        throwsFormatException,
+      );
+      expect(await syncDigest(store.snapshot), digest);
+    } finally {
+      await store.close();
+      store.dispose();
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('Desktop file round trip preserves UTF-8 and refuses replacement', () async {
+    final dir = await Directory.systemTemp.createTemp('lifeledger-files-');
+    try {
+      final file = File(p.join(dir.path, 'fictional archive.json'));
+      final text = jsonEncode({'text': 'தமிழ் ₹'});
+      final bytes = Uint8List.fromList(utf8.encode(text));
+      await saveDesktopBackupFile(file, bytes);
+      expect(await readDesktopBackupFile(file), text);
+      await expectLater(
+        saveDesktopBackupFile(file, Uint8List.fromList([1, 2, 3])),
+        throwsFormatException,
+      );
+      expect(await file.readAsBytes(), bytes);
+      await expectLater(readDesktopBackupFile(file, limit: 4), throwsFormatException);
+      final malformed = File(p.join(dir.path, 'invalid.json'));
+      await malformed.writeAsBytes([255, 255]);
+      await expectLater(readDesktopBackupFile(malformed), throwsFormatException);
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  testWidgets('Ledger fits a narrow desktop window', (tester) async {
+    tester.view.physicalSize = const Size(420, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = LedgerStore()..entries = const [entry];
+    addTearDown(store.dispose);
+    await tester.pumpWidget(MaterialApp(home: DesktopLedger(store: store)));
+    expect(find.text('Transactions'), findsOneWidget);
+    expect(find.text('Add transaction'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('New entry requires an explicit account when several exist', (tester) async {
+    Entry? selected;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => FilledButton(
+              onPressed: () async {
+                selected = await showDialog<Entry>(
+                  context: context,
+                  builder: (_) => const EntryForm(
+                    accounts: [legacyAccount, cash],
+                    custom: [],
+                  ),
+                );
+              },
+              child: const Text('Open form'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open form'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'Tea');
+    await tester.enterText(find.byType(TextField).at(1), '1.01');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(selected, isNull);
+    expect(find.text('Enter a title, positive amount and account.'), findsOneWidget);
+    final selector = find.byKey(const ValueKey('desktop-account'));
+    await tester.ensureVisible(selector);
+    await tester.tap(selector);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Demo cash').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(selected?.accountId, 'cash');
+    expect(selected?.paise, 101);
+  });
+}

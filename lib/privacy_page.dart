@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ledger_data.dart';
+import 'aegis_page.dart';
 
 class PrivacyPage extends StatefulWidget {
   final LedgerStore store;
@@ -80,6 +81,17 @@ class _PrivacyPageState extends State<PrivacyPage> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.shield_outlined),
+              title: const Text('AEGIS'),
+              subtitle: const Text('Recovery and privacy controls'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AegisPage()),
+              ),
+            ),
+          ),
           Text(
             'Your data, your control.',
             style: Theme.of(context).textTheme.headlineMedium,

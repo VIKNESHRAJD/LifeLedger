@@ -1,0 +1,19 @@
+import 'chronos_adaptive_calendar.dart';
+import 'chronos_adaptive_model.dart';
+import 'ledger_data.dart';
+
+bool get chronoNativeReminders => false;
+
+Future<ChronoInputs> chronoInputs(LedgerStore store, DateTime now) async {
+  final base = chronoCalendar(store);
+  return ChronoInputs(
+    base.calendar,
+    const [],
+    base.untimed,
+    'Desktop uses local CHRONOS completions. ${base.note}',
+    safe: base.safe,
+  );
+}
+
+Future<String> chronoReminder(ChronoSlot slot, {required bool cancel}) async =>
+    'Desktop reminders are shown inside CHRONOS only.';
