@@ -99,6 +99,22 @@ The ledger uses SQLite schema version 4. Module repositories have separate stora
 
 Android is the main development target. Windows and Linux companion work has limited scope and does not establish full feature parity. macOS is a development environment; native macOS and iOS releases are not currently planned.
 
+The Windows/Linux companion can be generated on the matching native host.
+It includes the local ledger, selected Chronos and Cortex tools, and manual
+encrypted revision exchange. It does not include the Android biometric lock,
+Google Drive integration, receipt capture or every personal module.
+
+To check the shared source before preparing a desktop build:
+
+```bash
+python3 desktop/test_prepare_desktop.py
+python3 desktop/prepare_desktop.py . --check --platform linux
+python3 desktop/prepare_desktop.py . --check --platform windows
+```
+
+These checks do not establish native build success. See the
+[platform setup and test instructions](docs/OPEN-PHASE12.md).
+
 ## Getting started
 
 Install Flutter, Android SDK and a compatible Java toolchain. Check the SDK constraint in pubspec.yaml.
@@ -164,13 +180,14 @@ This is a development history, not a list of verified GitHub releases.
 | 9 | Android release checks and partial security review |
 | 10 | Backup verification and recovery improvements (local validation pending) |
 | 11 | App relocking, Drive upload validation and sensitive notification privacy (local validation pending) |
-| 12–15 | Platform testing, maintainability, acceptance testing and release preparation |
+| 12 | Windows/Linux companion generation, platform regression checks and independent native CI (native validation pending) |
+| 13–15 | Maintainability, acceptance testing and release preparation |
 
 ## Testing
 
 Run `flutter analyze` and `flutter test` before submitting changes. A local Phase 8 run reported 334 passing tests and no analysis issues. The separate demo APK was built and its package identity, debug status and absence of Internet permission were checked. These results apply to that run, not all future revisions.
 
-[GitHub Actions](https://github.com/VIKNESHRAJD/LifeLedger/actions) · [Phase 8 notes](docs/OPEN-PHASE8.md) · [Phase 9 review](docs/SECURITY-REVIEW-OPEN9.md) · [Phase 10 recovery](docs/OPEN-PHASE10.md) · [Phase 11 security review](docs/OPEN-PHASE11.md)
+[GitHub Actions](https://github.com/VIKNESHRAJD/LifeLedger/actions) · [Phase 8 notes](docs/OPEN-PHASE8.md) · [Phase 9 review](docs/SECURITY-REVIEW-OPEN9.md) · [Phase 10 recovery](docs/OPEN-PHASE10.md) · [Phase 11 security review](docs/OPEN-PHASE11.md) · [Phase 12 platform compatibility](docs/OPEN-PHASE12.md)
 
 ## Limitations and roadmap
 

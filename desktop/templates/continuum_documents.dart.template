@@ -1,0 +1,64 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:file_selector/file_selector.dart';
+
+import 'security_policy.dart';
+
+/// Read a selected file without allocating an unbounded buffer if it grows.
+Future<String> readDesktopBackupFile(
+  File file, {
+  int limit = backupEnvelopeLimit,
+}) async {
+  if (limit < 1 || limit > backupEnvelopeLimit) {
+    throw ArgumentError.value(limit);
+  }
+  if (await file.length() > limit) {
+    throw const FormatException('Revision too large.');
+  }
+  final out = BytesBuilder(copy: false);
+  await for (final chunk in file.openRead()) {
+    if (chunk.length > limit - out.length) {
+      throw const FormatException('Revision too large.');
+    }
+    out.add(chunk);
+  }
+  if (out.length == 0) {
+    throw const FormatException('Empty revision.');
+  }
+  return utf8.decode(out.takeBytes());
+}
+
+/// Never replace a previously saved archive. A failed write is not success.
+Future<void> saveDesktopBackupFile(File file, Uint8List data) async {
+  if (data.isEmpty || data.length > backupEnvelopeLimit) {
+    throw const FormatException('Invalid revision size.');
+  }
+  try {
+    await file.create(exclusive: true);
+  } on PathExistsException {
+    throw const FormatException('Choose a new filename to keep the old backup.');
+  }
+  await file.writeAsBytes(data, flush: true);
+}
+
+Future<bool> saveDocument(String name, String mime, Uint8List data) async {
+  if (data.isEmpty || data.length > backupEnvelopeLimit) {
+    throw const FormatException('Invalid revision size.');
+  }
+  final location = await getSaveLocation(suggestedName: name);
+  if (location == null) return false;
+  await saveDesktopBackupFile(File(location.path), data);
+  return true;
+}
+
+Future<String?> readBackup() async {
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(label: 'Encrypted LifeLedger JSON', extensions: ['json']),
+    ],
+  );
+  if (file == null) return null;
+  return readDesktopBackupFile(File(file.path));
+}
