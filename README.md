@@ -14,7 +14,7 @@ The primary target is Android. The project is maintained by [Vikneshraj D](https
 
 ## Project status
 
-The `open-readiness` branch currently declares **2.31.0+48 (CORTEX)** in [pubspec.yaml](pubspec.yaml). OPEN is a maintenance and release-readiness effort, not a separately published application version. The default branch and development branch may differ. Production signing and recovery validation are still required before a public binary release.
+The source currently declares **2.31.0+48 (CORTEX)** in [pubspec.yaml](pubspec.yaml). OPEN is a maintenance and release-readiness effort, not a separately published application version. Production signing and recovery validation are still required before a public binary release.
 
 ## Screenshots
 
@@ -120,7 +120,7 @@ These checks do not establish native build success. See the
 Install Flutter, Android SDK and a compatible Java toolchain. Check the SDK constraint in pubspec.yaml.
 
 ```bash
-git clone --branch open-readiness https://github.com/VIKNESHRAJD/LifeLedger.git
+git clone https://github.com/VIKNESHRAJD/LifeLedger.git
 cd LifeLedger
 flutter doctor -v
 flutter pub get
@@ -207,6 +207,6 @@ Use fictional data when reporting a bug. Include the app version, platform, repr
 
 ## License
 
-LifeLedger is licensed under the [Apache License 2.0](LICENSE) on the open-readiness branch. Third-party dependencies and assets retain their respective licenses.
+LifeLedger is licensed under the [Apache License 2.0](LICENSE). Third-party dependencies and assets retain their respective licenses.
 
 Maintainer: [Vikneshraj D](https://github.com/VIKNESHRAJD)
