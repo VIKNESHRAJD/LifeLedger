@@ -6,6 +6,25 @@ XML=f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" packa
 
 class Policy(unittest.TestCase):
     def test_baseline(self): check(XML,CERT,PIN)
+    def test_google_revocation_service(self):
+        name = 'com.google.android.gms.auth.api.signin.RevocationBoundService'
+        permission = 'com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION'
+        component = f'<service android:name="{name}" android:exported="true" android:permission="{permission}"/>'
+        def with_component(value):
+            return XML.replace('/></manifest>', '>'+value+'</application></manifest>')
+        valid = with_component(component)
+        check(valid, CERT, PIN)
+        cases = [
+            with_component(component.replace(f' android:permission="{permission}"', '')),
+            with_component(component.replace(permission, 'android.permission.DUMP')),
+            with_component(component.replace(name, 'example.OtherService')),
+            with_component(component.replace('<service ', '<receiver ')),
+            valid.replace('<application', f'<permission android:name="{permission}"/><application'),
+        ]
+        for xml in cases:
+            with self.subTest(xml=xml), self.assertRaises(ValueError):
+                check(xml, CERT, PIN)
+
     def test_rejections(self):
         cases=[(XML.replace(PACKAGE,PACKAGE+'.demo'),CERT),
                (XML,CERT+'\nSigner #1 certificate DN: CN=Android Debug'),

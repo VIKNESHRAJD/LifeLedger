@@ -35,6 +35,16 @@ def check(xml, cert, expected):
         if tag.tag in ('activity','activity-alias','receiver','provider','service') and tag.get(A+'exported') == 'true':
             if tag.tag == 'activity' and tag.get(A+'name') in ('.MainActivity', PACKAGE+'.MainActivity'):
                 continue
+            # Google Play Services account revocation: exact component and permission.
+            revocation_service = 'com.google.android.gms.auth.api.signin.RevocationBoundService'
+            revocation_permission = 'com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION'
+            if tag.get(A+'name') == revocation_service or tag.get(A+'permission') == revocation_permission:
+                if (tag.tag == 'service' and tag.get(A+'name') == revocation_service
+                        and tag.get(A+'permission') == revocation_permission
+                        and not any(p.get(A+'name') == revocation_permission
+                                    for p in root.findall('permission'))):
+                    continue
+                raise ValueError('Review Google account revocation component')
             if tag.get(A+'permission') in ('android.permission.DUMP','android.permission.BIND_JOB_SERVICE'):
                 continue
             raise ValueError('Review exported component ' + tag.get(A+'name','unknown'))
