@@ -163,13 +163,14 @@ This is a development history, not a list of verified GitHub releases.
 | 8 | Accessibility and isolated demonstration builds |
 | 9 | Android release checks and partial security review |
 | 10 | Backup verification and recovery improvements (local validation pending) |
-| 11–15 | Further security review, platform testing, maintainability, acceptance testing and release preparation |
+| 11 | App relocking, Drive upload validation and sensitive notification privacy (local validation pending) |
+| 12–15 | Platform testing, maintainability, acceptance testing and release preparation |
 
 ## Testing
 
 Run `flutter analyze` and `flutter test` before submitting changes. A local Phase 8 run reported 334 passing tests and no analysis issues. The separate demo APK was built and its package identity, debug status and absence of Internet permission were checked. These results apply to that run, not all future revisions.
 
-[GitHub Actions](https://github.com/VIKNESHRAJD/LifeLedger/actions) · [Phase 8 notes](docs/OPEN-PHASE8.md) · [Phase 9 review](docs/SECURITY-REVIEW-OPEN9.md)
+[GitHub Actions](https://github.com/VIKNESHRAJD/LifeLedger/actions) · [Phase 8 notes](docs/OPEN-PHASE8.md) · [Phase 9 review](docs/SECURITY-REVIEW-OPEN9.md) · [Phase 10 recovery](docs/OPEN-PHASE10.md) · [Phase 11 security review](docs/OPEN-PHASE11.md)
 
 ## Limitations and roadmap
 

@@ -60,24 +60,27 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
   bool ready = false, locked = false, authBusy = false;
   Object? error;
   String? authError;
-  DateTime? backgrounded;
+  final _lockGuard = AppLockGuard();
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.hidden ||
-        state == AppLifecycleState.paused) {
-      backgrounded ??= DateTime.now();
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _lockGuard.background(DateTime.now());
     }
-    if (state == AppLifecycleState.resumed) {
-      final expired = shouldRelock(backgrounded, DateTime.now());
-      backgrounded = null;
-      if (ready && widget.store.appLock && expired && !authBusy) {
+    if (state == AppLifecycleState.resumed &&
+        _lockGuard.resume(DateTime.now())) {
+      if (ready && widget.store.appLock) {
         lockNow();
+      } else {
+        _lockGuard.invalidate();
       }
     }
   }
 
   void lockNow() {
     if (mounted && widget.store.appLock) {
+      _lockGuard.invalidate();
       setState(() {
         locked = true;
         authError = null;
@@ -89,13 +92,19 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
     if (authBusy) {
       return;
     }
+    final generation = _lockGuard.generation;
     setState(() => authBusy = true);
     final ok = await authenticateDevice();
     if (mounted) {
+      final accepted = ok && _lockGuard.accepts(generation, DateTime.now());
       setState(() {
         authBusy = false;
-        locked = !ok;
-        authError = ok ? null : 'Authentication unsuccessful. Check your Android screen lock and try again.';
+        locked = !accepted;
+        authError = accepted
+            ? null
+            : ok
+            ? 'Authentication expired. Unlock again.'
+            : 'Authentication unsuccessful. Check your Android screen lock and try again.';
       });
     }
   }
@@ -104,10 +113,13 @@ class _LifeLedgerAppState extends State<LifeLedgerApp>
     if (authBusy) {
       return false;
     }
+    final generation = _lockGuard.generation;
     setState(() => authBusy = true);
     try {
-      if (!await authenticateDevice()) {
-        if (widget.store.appLock && mounted) {
+      final ok = await authenticateDevice();
+      if (!mounted) return false;
+      if (!ok || !_lockGuard.accepts(generation, DateTime.now())) {
+        if (widget.store.appLock) {
           lockNow();
         }
         return false;

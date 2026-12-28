@@ -74,9 +74,9 @@ class MomentsReminderReceiver : BroadcastReceiver() {
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CHANNEL) else Notification.Builder(c)
         try {
             nm.notify(ID, builder.setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("LifeLedger · Moments")
-                .setContentText("How was your day? Take a moment to reflect.")
-                .setContentIntent(tap).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build())
+                .setContentTitle("LifeLedger")
+                .setContentText("You have a private check-in.")
+                .setContentIntent(tap).setAutoCancel(true).setVisibility(Notification.VISIBILITY_SECRET).build())
         } catch (_: SecurityException) { }
     }
 }

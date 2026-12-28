@@ -3,7 +3,43 @@ import 'package:local_auth/local_auth.dart';
 
 const securityDelay = Duration(minutes: 1);
 bool shouldRelock(DateTime? backgrounded, DateTime now) =>
-    backgrounded != null && now.difference(backgrounded) >= securityDelay;
+    backgrounded != null &&
+    (now.isBefore(backgrounded) ||
+        now.difference(backgrounded) >= securityDelay);
+
+/// Tracks the background interval and invalidates in-flight authentication
+/// when a new lock takes effect.
+class AppLockGuard {
+  DateTime? _backgrounded;
+  Stopwatch? _elapsed;
+  int _generation = 0;
+
+  int get generation => _generation;
+
+  void background(DateTime now) {
+    _backgrounded ??= now;
+    _elapsed ??= (Stopwatch()..start());
+  }
+
+  bool expired(DateTime now) =>
+      shouldRelock(_backgrounded, now) ||
+      (_elapsed?.elapsed ?? Duration.zero) >= securityDelay;
+
+  bool resume(DateTime now) {
+    final relock = expired(now);
+    _elapsed?.stop();
+    _elapsed = null;
+    _backgrounded = null;
+    return relock;
+  }
+
+  void invalidate() {
+    _generation++;
+  }
+
+  bool accepts(int generation, DateTime now) =>
+      generation == _generation && !expired(now);
+}
 
 Future<bool> authenticateDevice() async {
   final auth = LocalAuthentication();

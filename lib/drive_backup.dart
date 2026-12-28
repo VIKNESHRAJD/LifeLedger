@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
+import 'security_policy.dart';
+
 const driveScope = 'https://www.googleapis.com/auth/drive.appdata';
 const maxDriveBackupBytes = 20 * 1024 * 1024;
 const driveClientId = String.fromEnvironment('LIFELEDGER_GOOGLE_WEB_CLIENT_ID');
@@ -72,7 +74,8 @@ class DriveFailure implements Exception {
 // Validate the existing V1.2+ envelope structure before network transfer.
 // Authenticity is checked by decryptBackup on restore, not by this parser.
 void validateDriveEnvelope(String source) {
-  if (utf8.encode(source).length > maxDriveBackupBytes) {
+  if (source.length > maxDriveBackupBytes ||
+      utf8.encode(source).length > maxDriveBackupBytes) {
     throw const FormatException('Archive exceeds 20 MiB.');
   }
   try {
@@ -83,6 +86,12 @@ void validateDriveEnvelope(String source) {
         value['iterations'] != 600000) {
       throw const FormatException('Invalid envelope');
     }
+    if (!validBackupField(value['salt'], 16, exactBytes: 16) ||
+        !validBackupField(value['nonce'], 12, exactBytes: 12) ||
+        !validBackupField(value['tag'], 16, exactBytes: 16) ||
+        !validBackupField(value['ciphertext'], backupPlaintextLimit)) {
+      throw const FormatException('Invalid envelope field');
+    }
     final salt = base64Decode(value['salt'] as String);
     final nonce = base64Decode(value['nonce'] as String);
     final tag = base64Decode(value['tag'] as String);
@@ -91,13 +100,35 @@ void validateDriveEnvelope(String source) {
         nonce.length != 12 ||
         tag.length != 16 ||
         ciphertext.isEmpty ||
-        ciphertext.length > 14 * 1024 * 1024) {
+        ciphertext.length > backupPlaintextLimit) {
       throw const FormatException('Invalid envelope');
     }
   } catch (_) {
     throw const FormatException(
       'Not a supported encrypted LifeLedger archive.',
     );
+  }
+}
+
+// Validate a resumable file-creation URL before sending a bearer token.
+bool validDriveUploadSession(Uri? location) {
+  if (location == null ||
+      location.scheme != 'https' ||
+      ![
+        'www.googleapis.com',
+        'upload.googleapis.com',
+      ].contains(location.host) ||
+      location.userInfo.isNotEmpty ||
+      location.port != 443 ||
+      location.hasFragment ||
+      location.path != '/upload/drive/v3/files') {
+    return false;
+  }
+  try {
+    final ids = location.queryParametersAll['upload_id'];
+    return ids != null && ids.length == 1 && ids.single.isNotEmpty;
+  } on FormatException {
+    return false;
   }
 }
 
@@ -268,14 +299,7 @@ class DriveBackupApi {
     await _success(init);
     final location = Uri.tryParse(init.headers['location'] ?? '');
     await _bytes(init, 64 * 1024);
-    if (location == null ||
-        location.scheme != 'https' ||
-        ![
-          'www.googleapis.com',
-          'upload.googleapis.com',
-        ].contains(location.host) ||
-        location.userInfo.isNotEmpty ||
-        location.port != 443) {
+    if (location == null || !validDriveUploadSession(location)) {
       throw const DriveFailure('Invalid Drive upload session.');
     }
     final result = await _object(
