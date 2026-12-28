@@ -79,7 +79,7 @@ flowchart TD
 
 The ledger uses SQLite schema version 4. Module repositories have separate storage and recovery boundaries. Flutter widgets, ChangeNotifier and value notifiers manage UI state. Android platform services support authentication, reminders and file selection.
 
-[Detailed architecture diagram](docs/visuals/ARCHITECTURE.md)
+[Detailed architecture diagram](docs/visuals/ARCHITECTURE.md) · [Current source boundaries](docs/OPEN-PHASE13.md)
 
 ## Technology stack
 
@@ -181,13 +181,17 @@ This is a development history, not a list of verified GitHub releases.
 | 10 | Backup verification and recovery improvements (local validation pending) |
 | 11 | App relocking, Drive upload validation and sensitive notification privacy (local validation pending) |
 | 12 | Windows/Linux companion generation, platform regression checks and independent native CI (native validation pending) |
-| 13–15 | Maintainability, acceptance testing and release preparation |
+| 13 | UI and ledger module boundaries, architecture checks and regression tests (Flutter validation pending) |
+| 14 | Device acceptance protocol, fictional finance fixture and release evidence gate (device validation pending) |
+| 15 | Release-candidate signing, artifact verification and distribution checklist (publication pending) |
+| 16–18 | Beta feedback, distribution planning and contributor onboarding (acceptance pending) |
+| 19–20 | Dependency monitoring and structural readiness review (release approval pending) |
 
 ## Testing
 
 Run `flutter analyze` and `flutter test` before submitting changes. A local Phase 8 run reported 334 passing tests and no analysis issues. The separate demo APK was built and its package identity, debug status and absence of Internet permission were checked. These results apply to that run, not all future revisions.
 
-[GitHub Actions](https://github.com/VIKNESHRAJD/LifeLedger/actions) · [Phase 8 notes](docs/OPEN-PHASE8.md) · [Phase 9 review](docs/SECURITY-REVIEW-OPEN9.md) · [Phase 10 recovery](docs/OPEN-PHASE10.md) · [Phase 11 security review](docs/OPEN-PHASE11.md) · [Phase 12 platform compatibility](docs/OPEN-PHASE12.md)
+[GitHub Actions](https://github.com/VIKNESHRAJD/LifeLedger/actions) · [Phase 8 notes](docs/OPEN-PHASE8.md) · [Phase 9 review](docs/SECURITY-REVIEW-OPEN9.md) · [Phase 10 recovery](docs/OPEN-PHASE10.md) · [Phase 11 security review](docs/OPEN-PHASE11.md) · [Phase 12 platform compatibility](docs/OPEN-PHASE12.md) · [Phase 13 architecture](docs/OPEN-PHASE13.md) · [Phase 14 acceptance](docs/OPEN-PHASE14.md) · [Phase 15 release preparation](docs/OPEN-PHASE15.md) · [Phases 19–20 maintenance and review](docs/OPEN-PHASE19-20.md)
 
 ## Limitations and roadmap
 

@@ -1,0 +1,26 @@
+{
+  "month": "2026-12",
+  "accounts": [
+    {"id": "legacy", "name": "Unassigned / legacy", "kind": "Other", "opening": 0},
+    {"id": "cash", "name": "UAT Cash", "kind": "Cash", "opening": 10000},
+    {"id": "bank", "name": "UAT Bank", "kind": "Bank", "opening": 20000}
+  ],
+  "entries": [
+    {"title": "UAT Salary", "category": "Salary", "date": "2026-12-01", "paise": 100010, "income": 1, "account_id": "bank"},
+    {"title": "UAT Groceries", "category": "Food", "date": "2026-12-02", "paise": 12525, "income": 0, "account_id": "cash"},
+    {"title": "UAT Bus", "category": "Transport", "date": "2026-12-03", "paise": 2475, "income": 0, "account_id": "cash"}
+  ],
+  "transfers": [
+    {"id": "uat-transfer", "source": "bank", "destination": "cash", "date": "2026-12-04", "paise": 5000}
+  ],
+  "expected": {
+    "income": 100010,
+    "expense": 15000,
+    "net": 85010,
+    "account_balances": {"legacy": 0, "cash": 0, "bank": 115010},
+    "categories": {"Food": 12525, "Transport": 2475},
+    "total_balances": 115010,
+    "food_budget_limit": 20000,
+    "food_budget_remaining": 7475
+  }
+}

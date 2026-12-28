@@ -23,6 +23,19 @@ def replace_once(s, old, new, label):
         raise ValueError(f'{label}: expected exactly one source match')
     return s.replace(old,new,1)
 
+
+def demo_titles(src):
+    main = Path('lib/main.dart')
+    shell = Path('lib/app_shell.dart')
+    source = (src/main).read_text(encoding='utf-8')
+    source = replace_once(source, "title: 'LifeLedger',", "title: 'LifeLedger Demo',", 'Dart title')
+    if "part 'app_shell.dart';" in source:
+        return {
+            main: source,
+            shell: replace_once((src/shell).read_text(encoding='utf-8'), "                'LifeLedger',", "                'LifeLedger Demo',", 'Dart app bar'),
+        }
+    return {main: replace_once(source, "                'LifeLedger',", "                'LifeLedger Demo',", 'Dart app bar')}
+
 def prepare(src, dest):
     src, dest = src.resolve(), dest.resolve()
     if dest.exists() or dest == src or src in dest.parents or dest in src.parents:
@@ -49,10 +62,8 @@ def prepare(src, dest):
     m = replace_once(manifest.read_text(), 'android:label="LifeLedger"', 'android:label="LifeLedger Demo"', 'app label')
     if 'android:allowBackup="false"' not in m:
         raise ValueError('Expected disabled Android backups')
-    # Label the actual application UI too, not a standalone mock.
-    main = (src/'lib/main.dart').read_text()
-    main = replace_once(main, "title: 'LifeLedger',", "title: 'LifeLedger Demo',", 'Dart title')
-    main = replace_once(main, "                'LifeLedger',", "                'LifeLedger Demo',", 'Dart app bar')
+    # Label both the application and the refactored shell in the demo copy.
+    ui_files = demo_titles(src)
     files = [src/n for n in ROOT_FILES if (src/n).is_file()]
     for folder in ('lib','assets','android/app/src'):
         for p in (src/folder).rglob('*'):
@@ -74,8 +85,8 @@ def prepare(src, dest):
             target=out/p.relative_to(src)
             target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(p,target)
-        for relative,value in [(gradle.relative_to(src),g),(activity.relative_to(src),a),(manifest.relative_to(src),m),(Path('lib/main.dart'),main)]:
-            (out/relative).write_text(value)
+        for relative,value in [(gradle.relative_to(src),g),(activity.relative_to(src),a),(manifest.relative_to(src),m),*ui_files.items()]:
+            (out/relative).write_text(value, encoding='utf-8')
         # Deny INTERNET in final debug merged manifest (verified separately after build).
         ET.register_namespace('android',ANDROID[1:-1])
         ET.register_namespace('tools',TOOLS[1:-1])

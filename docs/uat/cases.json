@@ -1,0 +1,511 @@
+[
+  {
+    "id": "AND-01",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Installation",
+    "independent": true,
+    "steps": "Install a fresh candidate on a spare physical Android device or separate test profile; open without login.",
+    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.31.0."
+  },
+  {
+    "id": "AND-02",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Installation",
+    "independent": false,
+    "steps": "On a disposable installation of the prior compatible signed build, create fictional records, back up, then install candidate with same signing identity.",
+    "expected": "Upgrade keeps records and preferences; no destructive fallback or signing mismatch. Never uninstall a real-data installation."
+  },
+  {
+    "id": "AND-03",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Navigation",
+    "independent": true,
+    "steps": "Open Today, Money, Library, Plan and You, try back navigation and feature finder.",
+    "expected": "All destinations open with correct labels; no duplicate routes or blocked view."
+  },
+  {
+    "id": "AND-04",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Persistence",
+    "independent": true,
+    "steps": "Create a fictional expense, interrupt app by home button, close and reopen; toggle airplane mode.",
+    "expected": "Record persists; local ledger remains usable offline."
+  },
+  {
+    "id": "AND-05",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Finance",
+    "independent": true,
+    "steps": "Enter the exact three transactions and accounts in finance-fixture.json for one selected month.",
+    "expected": "Income ₹1000.10; expense ₹150.00; net ₹850.10; food ₹125.25; transport ₹24.75."
+  },
+  {
+    "id": "AND-06",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Finance",
+    "independent": false,
+    "steps": "Record the fixture transfer Bank to Cash ₹50.00; review both account balances and monthly totals.",
+    "expected": "Cash ₹0.00; Bank ₹1150.10; combined ₹1150.10; transfer not counted as income or expense."
+  },
+  {
+    "id": "AND-07",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Finance",
+    "independent": true,
+    "steps": "Try zero, negative, 1.001, blank and valid 0.01 expense amounts; cancel edit; edit and delete a fictional entry.",
+    "expected": "Invalid values rejected without changing totals; valid paise accepted; cancellation preserves data; edit/delete update totals."
+  },
+  {
+    "id": "AND-08",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Finance",
+    "independent": false,
+    "steps": "Add Other custom category, search title/category ignoring case, select income/expense and change month.",
+    "expected": "Correct matching records and counts; no duplicates from search/filter; category persists."
+  },
+  {
+    "id": "AND-09",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Finance",
+    "independent": false,
+    "steps": "Set Food budget ₹200 for fixture month; create savings goal and update saved progress.",
+    "expected": "Food spent ₹125.25, remaining ₹74.75 when seeded fixture only; goal progress reflects entered amount."
+  },
+  {
+    "id": "AND-10",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Finance",
+    "independent": false,
+    "steps": "Add a due recurring expense, review and confirm once, then refresh and revisit due list.",
+    "expected": "One posted record only; next occurrence advances; no stale duplicate posting."
+  },
+  {
+    "id": "AND-11",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Reports",
+    "independent": true,
+    "steps": "Use Finance Studio and report period/account filters; export fictional CSV/Excel to test storage and inspect text/numeric cells.",
+    "expected": "Report totals match fixture and filters; cancel export makes no unexpected file; spreadsheet values usable."
+  },
+  {
+    "id": "AND-12",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Receipts",
+    "independent": false,
+    "steps": "Use a fictional receipt photo (no names/real details); test permission denial, import, OCR, correction and save.",
+    "expected": "Denial handled; OCR is a suggestion; manually confirmed amount/category persisted."
+  },
+  {
+    "id": "AND-13",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Receipts",
+    "independent": false,
+    "steps": "Review repeated receipt import/link and try to convert linked expense to income via edit.",
+    "expected": "Duplicate review or protection prevents unintended double linkage; linked receipt cannot become income."
+  },
+  {
+    "id": "AND-14",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Organiser",
+    "independent": true,
+    "steps": "Create fictional dated task, note and bill; mark task completed, filter, edit and reopen.",
+    "expected": "Correct completion state, dates and text persist."
+  },
+  {
+    "id": "AND-15",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Atlas",
+    "independent": false,
+    "steps": "Create a calendar item, move between months and review day detail.",
+    "expected": "Selected date/time and item match; no duplicate on reopen."
+  },
+  {
+    "id": "AND-16",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Rhythm",
+    "independent": false,
+    "steps": "Log a short test focus session and a habit check-in; inspect history and suggestions.",
+    "expected": "Saved durations/check-in match logged values; no unsupported result when history insufficient."
+  },
+  {
+    "id": "AND-17",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Scholar",
+    "independent": true,
+    "steps": "Create notebook/note and task; pin, search, move note to recently deleted and restore.",
+    "expected": "Content persisted, search and restoration correct; permanent delete requires deliberate choice."
+  },
+  {
+    "id": "AND-18",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Academia",
+    "independent": false,
+    "steps": "Create fictional semester/subject, due assignment and exam, flashcard, marks and project; review schedule and grade screen.",
+    "expected": "Records persist, due list and entered marks correct; flashcard review updates state; uncertain grade inputs not misleading."
+  },
+  {
+    "id": "AND-19",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Moments",
+    "independent": false,
+    "steps": "Write fictional journal and mood, favorite, filter and reopen.",
+    "expected": "Date, content and favorite persist; delete confirmation works."
+  },
+  {
+    "id": "AND-20",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Selene",
+    "independent": false,
+    "steps": "Use entirely fictional cycle starts and symptom logs; inspect estimate and history; try one invalid date interval.",
+    "expected": "Logs persist; estimates shown as estimates, not diagnosis or contraceptive guidance; invalid interval rejected."
+  },
+  {
+    "id": "AND-21",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Meridian and Outlook",
+    "independent": false,
+    "steps": "Open forecasts on fresh data, then seed fictional spending and review projections.",
+    "expected": "Insufficient history handled honestly; projection is labeled estimate and not guaranteed outcome."
+  },
+  {
+    "id": "AND-22",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Chronos",
+    "independent": false,
+    "steps": "Create fictional timed and untimed work, request plan, review and accept selected proposed sessions.",
+    "expected": "Only accepted proposals added; no overlapping mandatory sessions or impossible time claims; unplaced work visible."
+  },
+  {
+    "id": "AND-23",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Cortex",
+    "independent": false,
+    "steps": "Open on empty history, record several fictional activities and refresh; inspect explanations and preference reset.",
+    "expected": "Empty state and limitations are clear; displayed results trace to local logs; no claim of reliable prediction without evidence."
+  },
+  {
+    "id": "AND-24",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Nexus Aura Horizon Synapse",
+    "independent": false,
+    "steps": "Open Horizon (create fictional goal or habit), Nexus (create fictional project or collection), Aura (ask about a fictional ledger record), and Synapse (review suggested next steps). Return to each screen after relaunch.",
+    "expected": "Horizon and Nexus records persist; Aura only reports relevant stored test information or an honest empty result; Synapse recommendations are identifiable as suggestions, not automatic actions. Record an observation for every named module."
+  },
+  {
+    "id": "AND-25",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Backup",
+    "independent": true,
+    "steps": "From privacy/data tools export an encrypted ledger archive to isolated test storage; verify correct password and restore to a separate disposable install.",
+    "expected": "Balances and organiser fixture match; not mistaken for all-module recovery; original data remains untouched."
+  },
+  {
+    "id": "AND-26",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Backup",
+    "independent": false,
+    "steps": "Use complete backup/verify with fictional receipt images and display preferences; restore on a disposable installation.",
+    "expected": "Verify does not mutate destination; restore reports per-module result and expected records/images/preferences; any partial failure visible."
+  },
+  {
+    "id": "AND-27",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Backup",
+    "independent": true,
+    "steps": "Try wrong password, cancel restore, and import a corrupted COPY of a fictional encrypted archive; compare pre/post counts and balances.",
+    "expected": "Invalid archive rejected; cancellation or failed validation leaves existing records unchanged."
+  },
+  {
+    "id": "AND-28",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Aegis",
+    "independent": false,
+    "steps": "Create fictional protected module data; create and verify supported separate archives; restore only on spare install; test wrong recovery password/key.",
+    "expected": "Protected modules recover as documented; wrong/missing key fails without silent data loss; no real recovery key collected."
+  },
+  {
+    "id": "AND-29",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Drive",
+    "independent": false,
+    "steps": "Use dedicated test Google account with candidate's own OAuth setup; deny/cancel sign-in; then export, list and restore a fictional encrypted archive; test offline failure.",
+    "expected": "Cancelled or unavailable sign-in is clear; remote history and recovery work with test account; offline upload not falsely marked done; no raw data exposed."
+  },
+  {
+    "id": "AND-30",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Continuum",
+    "independent": false,
+    "steps": "Use two isolated installations and test full checkpoint, changes, cancel and conflicting revisions, saving any prompted safety copy.",
+    "expected": "Valid revision applied only after approval; conflict prompts/rejects as designed; existing unrelated data not silently overwritten."
+  },
+  {
+    "id": "AND-31",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Security",
+    "independent": true,
+    "steps": "Enable device authentication, cancel unlock, background for over one minute, resume, lock now, retry and relaunch.",
+    "expected": "Protected view hidden until valid authentication; no unlocked content revealed after cancellation or timeout."
+  },
+  {
+    "id": "AND-32",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Security",
+    "independent": false,
+    "steps": "Try screenshot and recent-app preview in normal candidate, not demo; verify no sensitive content visible; test permission denial.",
+    "expected": "Normal screenshot protection retained; recent-app display reviewed; denied permissions handled without data exposure."
+  },
+  {
+    "id": "AND-33",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Security",
+    "independent": false,
+    "steps": "Enable reminder with fictional sensitive titles, test scheduled notification or lock-screen preview; review privacy settings.",
+    "expected": "Notification content does not leak sensitive titles/details; unsupported scheduling reported honestly."
+  },
+  {
+    "id": "AND-34",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Appearance",
+    "independent": true,
+    "steps": "Inspect Today, Money, forms, Library and settings in light mode; change palette and return.",
+    "expected": "Readable labels, input values, navigation and contrast; no clipped controls; theme persists."
+  },
+  {
+    "id": "AND-35",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Appearance",
+    "independent": true,
+    "steps": "Repeat in dark mode and enable/disable Liquid Glass; use selected and unselected controls.",
+    "expected": "Readable foregrounds and separators, no unusable blur; choice persists after restart."
+  },
+  {
+    "id": "AND-36",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Accessibility",
+    "independent": true,
+    "steps": "Increase system text/display scaling; use narrow portrait and landscape; open entry edit and confirmation.",
+    "expected": "Essential commands and values readable/reachable; no overlap, invisible action or scroll trap."
+  },
+  {
+    "id": "AND-37",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Accessibility",
+    "independent": false,
+    "steps": "Enable TalkBack, navigate Today/Money and a transaction form, enter amount, cancel; enable reduced motion/high contrast where available.",
+    "expected": "Meaningful labels, focus order and action announcements; no reliance on color alone; reduced motion settings respected where implemented."
+  },
+  {
+    "id": "AND-38",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Localization",
+    "independent": false,
+    "steps": "Switch English/Tamil and date preferences; inspect date, currency and main navigation; reopen.",
+    "expected": "Settings persist and numeric values unchanged; known partial translations recorded honestly."
+  },
+  {
+    "id": "AND-39",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Reliability",
+    "independent": false,
+    "steps": "Seed a moderate fictional dataset; scroll, search and rotate repeatedly; cancel a file picker and reopen background app.",
+    "expected": "No crash, ANR, duplicate save or unexplained corruption; note observed latency without invented benchmark."
+  },
+  {
+    "id": "AND-40",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Version",
+    "independent": true,
+    "steps": "Open About and scan top-level screens for version labels.",
+    "expected": "Version shown in About as v2.31.0 format with release note; no inconsistent versions elsewhere."
+  },
+  {
+    "id": "AND-41",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Release isolation",
+    "independent": false,
+    "steps": "On isolated test device verify candidate package/signing per maintainer review; compare with demo package only on spare emulator if used.",
+    "expected": "Normal candidate is not demo/debug; capture isolation not weakened; separate package/data verified when demo used."
+  },
+  {
+    "id": "DES-01",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Installation",
+    "independent": false,
+    "steps": "Generate/build on matching OS; install or extract candidate bundle to test account, launch and reopen.",
+    "expected": "Native application opens; no mobile-only platform channel crash; version/limited scope visible."
+  },
+  {
+    "id": "DES-02",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Ledger",
+    "independent": false,
+    "steps": "Create fictional account and two entries with exact cents/paise; edit one, remove one, reopen.",
+    "expected": "Account, amounts, remaining entry and totals persist; no duplicate."
+  },
+  {
+    "id": "DES-03",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Ledger",
+    "independent": false,
+    "steps": "Select different accounts for entries; cancel entry; test invalid zero amount; confirm delete only for fictional data.",
+    "expected": "Correct account association; cancel and invalid input do not mutate records."
+  },
+  {
+    "id": "DES-04",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Continuum",
+    "independent": false,
+    "steps": "Export checkpoint to new fictional filename; attempt existing name; cancel file chooser; import malformed copy.",
+    "expected": "Existing file not overwritten; cancel returns safely; invalid data rejected."
+  },
+  {
+    "id": "DES-05",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Continuum",
+    "independent": false,
+    "steps": "Exchange fictional checkpoint with second isolated installation; conflicting revision with appropriate safety copy.",
+    "expected": "Valid exchange after consent; conflict handled without unexpected replacement."
+  },
+  {
+    "id": "DES-06",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Chronos and Cortex",
+    "independent": false,
+    "steps": "Open both local tools with no/incomplete data, create fictional work and inspect recommendations.",
+    "expected": "Only supported local capabilities shown; no remote-service requirement or fake prediction."
+  },
+  {
+    "id": "DES-07",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Appearance",
+    "independent": false,
+    "steps": "Toggle light/dark, resize narrow window, use keyboard focus and system scaling.",
+    "expected": "Readable controls and reachable actions; no overflow preventing use."
+  },
+  {
+    "id": "DES-08",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Privacy",
+    "independent": false,
+    "steps": "Review desktop-specific protection messaging and use separate OS test account; confirm no Android biometric/Drive/receipt features claimed.",
+    "expected": "Limitations visible/documented; no assertion of desktop encrypted SQLite or full Android parity."
+  },
+  {
+    "id": "DES-09",
+    "platforms": [
+      "Windows",
+      "Linux"
+    ],
+    "area": "Persistence",
+    "independent": false,
+    "steps": "Close and restart while idle after saving, inspect fictional entries and totals again; run offline.",
+    "expected": "Durable local store; no crash or record corruption."
+  }
+]
