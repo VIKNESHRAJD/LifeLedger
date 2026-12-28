@@ -5,7 +5,7 @@ Conservative manual encrypted revision exchange, not live sync. Android and desk
 ## Android (Mac)
 From the extracted folder run `bash install.sh "$HOME/Projects/LifeLedger"`. Requires Android 2.5.0 (2.7.0 repeat also allowed), source backup is created before patch. `flutter analyze` and `flutter test` must pass. Target 164 Android tests if previous 151 passed. Run `bash build_drive_apk.sh "$HOME/Projects/LifeLedger" release`. Install the new app-release.apk as an update; do not uninstall or change signing keys. Data → Life / Relay.
 
-Commit `lib`, `test`, `pubspec.yaml`, `pubspec.lock`, `desktop_edition_v270`, `CHANGELOG-v2.7.0.md` (and any earlier verified changes); never commit backups, keystores or credentials. Push private repo and tag after validation.
+Commit `lib`, `test`, `pubspec.yaml`, `pubspec.lock`, `desktop_edition_v270`, `docs/changelogs/CHANGELOG-v2.7.0.md` (and any earlier verified changes); never commit backups, keystores or credentials. Push private repo and tag after validation.
 
 ## Linux desktop
 Close existing LifeLedger Desktop before running the new edition. Keep an encrypted ledger backup before upgrading. Pull updated repo on Ubuntu, with Flutter/toolchain set up. Generate in a NEW directory:

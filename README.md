@@ -151,6 +151,11 @@ Keep an encrypted copy outside the device, retain its passphrase securely, and t
 
 ## Development history
 
+- [Version changelogs](docs/changelogs/)
+- [Historical release guides](docs/releases/)
+- [UI/UX research notes](docs/ui-ux/)
+
+
 | Version | Development focus |
 | --- | --- |
 | 1.1–1.5 | FieldNotes, finance, organisation, secure vault and Drive backup |
