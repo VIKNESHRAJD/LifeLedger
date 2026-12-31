@@ -274,7 +274,10 @@ class _CortexPageState extends State<CortexPage> {
         detail(
           'Preferences adjust this visit only. Review and approve sessions in CHRONOS.',
         ),
-        FilledButton(onPressed: review, child: const Text('Open CHRONOS')),
+        FilledButton(
+          onPressed: review,
+          child: const Text('Open adaptive planner'),
+        ),
       ]),
     ];
   }

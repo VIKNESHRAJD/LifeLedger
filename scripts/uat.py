@@ -8,7 +8,14 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '2.31.0+48'
+def version_from_pubspec(source):
+    matches = re.findall(r'^version:[ \t]*(\d+\.\d+\.\d+\+[1-9]\d*)[ \t]*$', source, re.M)
+    if len(matches) != 1:
+        raise ValueError('Expected exactly one version and positive build number in pubspec.yaml.')
+    return matches[0]
+
+
+VERSION = version_from_pubspec((ROOT / 'pubspec.yaml').read_text(encoding='utf-8'))
 PLATFORMS = ('Android', 'Windows', 'Linux')
 STATUSES = {'NOT_RUN', 'PASS', 'FAIL', 'BLOCKED'}
 COMMON = (

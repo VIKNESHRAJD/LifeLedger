@@ -53,7 +53,9 @@ String studioCsvCell(String value) {
 }
 
 String studioCsv(Iterable<Entry> entries, Map<String, String> names) {
-  final out = StringBuffer('Date,Type,Title,Category,Account,Amount INR\r\n');
+  final out = StringBuffer(
+    'Date,Type,Title,Category,Account,Amount INR,Debit INR,Credit INR\r\n',
+  );
   for (final e in entries) {
     out.writeln(
       [
@@ -63,6 +65,8 @@ String studioCsv(Iterable<Entry> entries, Map<String, String> names) {
         studioCsvCell(e.category),
         studioCsvCell(names[e.accountId] ?? e.accountId),
         studioDecimal(e.paise),
+        e.income ? '' : studioDecimal(e.paise),
+        e.income ? studioDecimal(e.paise) : '',
       ].join(','),
     );
   }

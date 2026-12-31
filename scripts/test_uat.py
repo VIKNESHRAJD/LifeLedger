@@ -1,7 +1,7 @@
 """Synthetic tests only: no simulated result is saved as release evidence."""
 import copy
 import unittest
-from uat import catalog, evaluate, new_candidate, new_run, read_json, ROOT
+from uat import catalog, evaluate, new_candidate, new_run, read_json, ROOT, VERSION, version_from_pubspec
 
 COMMIT = 'a' * 40
 APK = 'b' * 64
@@ -32,6 +32,18 @@ class GateTests(unittest.TestCase):
         self.candidate = claimed_candidate()
         self.maintainer = claimed_run(self.candidate)
         self.independent = claimed_run(self.candidate, role='independent', tester='t2', device='d2')
+
+    def test_version_tracks_pubspec(self):
+        self.assertEqual(version_from_pubspec('name: example\nversion: 9.2.1+87\n'), '9.2.1+87')
+        self.assertEqual(self.candidate['version'], VERSION)
+        self.assertEqual(VERSION, version_from_pubspec((ROOT / 'pubspec.yaml').read_text(encoding='utf-8')))
+
+    def test_version_rejects_missing_duplicate_or_invalid_build(self):
+        for source in ('name: example', 'version: 2.32.0', 'version: 2.32.0+0',
+                       'version: 2.32.0+49\nversion: 2.32.0+50'):
+            with self.subTest(source=source):
+                with self.assertRaises(ValueError):
+                    version_from_pubspec(source)
 
     def test_catalog_and_financial_fixture(self):
         cases = catalog()

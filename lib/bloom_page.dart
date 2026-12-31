@@ -18,14 +18,20 @@ class BloomDock extends StatelessWidget {
 
 class BloomProfileCard extends StatefulWidget {
   final String fallbackName;
-  const BloomProfileCard({super.key, required this.fallbackName});
+  final bool second;
+  const BloomProfileCard({
+    this.second = false,
+    super.key,
+    required this.fallbackName,
+  });
   @override
   State<BloomProfileCard> createState() => _BloomProfileCardState();
 }
 
 class _BloomProfileCardState extends State<BloomProfileCard> {
   late Future<BloomProfile> profile;
-  Future<BloomProfile> load() async => (await BloomProfileStore.open()).read();
+  Future<BloomProfile> load() async =>
+      (await BloomProfileStore.open(second: widget.second)).read();
   @override
   void initState() {
     super.initState();
@@ -35,7 +41,10 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
   Future<void> open() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => BloomProfilePage(fallbackName: widget.fallbackName),
+        builder: (_) => BloomProfilePage(
+          second: widget.second,
+          fallbackName: widget.fallbackName,
+        ),
       ),
     );
     if (mounted) {
@@ -113,7 +122,12 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
 
 class BloomProfilePage extends StatefulWidget {
   final String fallbackName;
-  const BloomProfilePage({super.key, this.fallbackName = ''});
+  final bool second;
+  const BloomProfilePage({
+    this.second = false,
+    super.key,
+    this.fallbackName = '',
+  });
   @override
   State<BloomProfilePage> createState() => _BloomProfilePageState();
 }
@@ -147,7 +161,7 @@ class _BloomProfilePageState extends State<BloomProfilePage> {
 
   Future<void> load() async {
     try {
-      final repo = await BloomProfileStore.open();
+      final repo = await BloomProfileStore.open(second: widget.second);
       if (!mounted) return;
       store = repo;
       final p = await repo.read();

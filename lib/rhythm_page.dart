@@ -809,7 +809,7 @@ class _RhythmPageState extends State<RhythmPage> {
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.timer_outlined),
-                    title: const Text('Chronos'),
+                    title: const Text('Focus timer'),
                     subtitle: const Text(
                       'Focus timer, weekly planner & insights',
                     ),

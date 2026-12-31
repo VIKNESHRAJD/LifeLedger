@@ -247,209 +247,267 @@ class _LedgerShellState extends State<LedgerShell> {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final titles = [
-      'Today',
+      'Home',
       'Money',
       'Library',
       'Plan',
       'You',
     ].map((label) => tr(context, label)).toList();
-    return Scaffold(
-      extendBody: true,
-      appBar: AppBar(
-        toolbarHeight: 56,
-        backgroundColor: Colors.transparent,
-        flexibleSpace: const AtlasGlass(
-          radius: 0,
-          blur: true,
-          child: SizedBox.expand(),
-        ),
-        title: Row(
-          children: [
-            BrandMark(size: 25, color: s.primary),
-            const SizedBox(width: 8),
-            const Flexible(
-              child: Text(
-                'LifeLedger',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -.7,
+    return PopScope<Object?>(
+      canPop: tab == 0,
+      onPopInvokedWithResult: (popped, result) {
+        if (!popped && tab != 0) {
+          setState(() => tab = 0);
+        }
+      },
+      child: Scaffold(
+        extendBody: true,
+        appBar: AppBar(
+          toolbarHeight: 56,
+          backgroundColor: Colors.transparent,
+          flexibleSpace: const AtlasGlass(
+            radius: 0,
+            blur: true,
+            child: SizedBox.expand(),
+          ),
+          title: InkWell(
+            onTap: () => setState(() => tab = 0),
+            child: Row(
+              children: [
+                BrandMark(size: 25, color: s.primary),
+                const SizedBox(width: 8),
+                const Flexible(
+                  child: Text(
+                    'LifeLedger',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.7,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            IconButton(
+              tooltip: 'Find a feature',
+              icon: const Icon(Icons.search),
+              onPressed: busy
+                  ? null
+                  : () => openLumenFinder(context, widget.store),
+            ),
+            if (tab == 1)
+              IconButton(
+                tooltip: 'Accounts',
+                icon: const Icon(Icons.account_balance_outlined),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const AccountBook()),
                 ),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Find a feature',
-            icon: const Icon(Icons.search),
-            onPressed: busy
-                ? null
-                : () => openLumenFinder(context, widget.store),
-          ),
-          if (tab == 1)
-            IconButton(
-              tooltip: 'Finance studio',
-              icon: const Icon(Icons.receipt_long_outlined),
-              onPressed: busy
-                  ? null
-                  : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => FinanceStudioPage(store: widget.store),
-                      ),
-                    ),
-            ),
-          if (tab == 1)
-            IconButton(
-              tooltip: tr(context, 'Reports'),
-              icon: const Icon(Icons.bar_chart_rounded),
-              onPressed: busy
-                  ? null
-                  : () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => NexusDetailPage(
-                          title: tr(context, 'Reports'),
-                          children: insights(),
+            if (tab == 1)
+              IconButton(
+                tooltip: 'Finance studio',
+                icon: const Icon(Icons.receipt_long_outlined),
+                onPressed: busy
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              FinanceStudioPage(store: widget.store),
                         ),
                       ),
-                    ),
-            ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: Column(
-          children: [
-            if (busy) const LinearProgressIndicator(minHeight: 2),
-            Expanded(
-              child: tab == 1
-                  ? ledgerScroll(titles[tab])
-                  : ListView(
-                      key: PageStorageKey(tab),
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      children: [
-                        OpenHeading(titles[tab]),
-                        const SizedBox(height: 16),
-                        if (tab == 0) ...home(),
-                        if (tab == 2) NexusLibraryHub(store: widget.store),
-                        if (tab == 3) ...[
-                          NexusPlanHub(store: widget.store),
-                          const SizedBox(height: 10),
-                          organiserLink(),
-                          NexusFold(
-                            title: 'Budgets & financial plans',
-                            subtitle:
-                                'Financial goals, accounts and recurring items',
-                            icon: Icons.savings_outlined,
-                            children: [
-                              MonthStrip(
-                                month: month,
-                                onChange: (delta) => setState(
-                                  () => month = DateTime(
-                                    month.year,
-                                    month.month + delta,
-                                  ),
-                                ),
-                              ),
-                              FinancePage(
-                                store: widget.store,
-                                month: month,
-                                guarded: guarded,
-                                busy: busy,
-                              ),
-                            ],
+              ),
+            if (tab == 1)
+              IconButton(
+                tooltip: tr(context, 'Reports'),
+                icon: const Icon(Icons.bar_chart_rounded),
+                onPressed: busy
+                    ? null
+                    : () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => NexusDetailPage(
+                            title: tr(context, 'Reports'),
+                            children: insights(),
                           ),
-                        ],
-                        if (tab == 4) ...settings(),
-                      ],
-                    ),
-            ),
+                        ),
+                      ),
+              ),
           ],
         ),
-      ),
-      floatingActionButton: tab < 2
-          ? FloatingActionButton.extended(
-              onPressed: busy ? null : () => edit(),
-              icon: const Icon(Icons.add),
-              label: Text(tr(context, 'Add entry')),
-            )
-          : null,
-      bottomNavigationBar: LumenDock(
-        child: NavigationBar(
-          animationDuration: PrismAppearance.duration(context, 180),
-          labelBehavior:
-              compactNavigation(
-                MediaQuery.sizeOf(context).width - 24,
-                MediaQuery.textScalerOf(context).scale(14) / 14,
+        body: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient:
+                widget.store.dark &&
+                    AtlasAppearance.style.value.palette == 'Midnight glass'
+                ? const RadialGradient(
+                    center: Alignment.topRight,
+                    radius: 1.12,
+                    colors: [
+                      Color(0xff11274a),
+                      Color(0xff040913),
+                      Colors.black,
+                    ],
+                  )
+                : null,
+          ),
+          child: SafeArea(
+            top: false,
+            child: Column(
+              children: [
+                if (busy) const LinearProgressIndicator(minHeight: 2),
+                Expanded(
+                  child: tab == 1
+                      ? ledgerScroll(titles[tab])
+                      : ListView(
+                          key: PageStorageKey(tab),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+                          keyboardDismissBehavior:
+                              ScrollViewKeyboardDismissBehavior.onDrag,
+                          children: [
+                            if (tab != 0) OpenHeading(titles[tab]),
+                            const SizedBox(height: 16),
+                            if (tab == 0) ...home(),
+                            if (tab == 2) NexusLibraryHub(store: widget.store),
+                            if (tab == 3) ...[
+                              NexusPlanHub(store: widget.store),
+                              for (final travel in [true, false])
+                                Card(
+                                  child: ListTile(
+                                    leading: Icon(
+                                      travel
+                                          ? Icons.directions_bus
+                                          : Icons.subscriptions,
+                                    ),
+                                    title: Text(
+                                      travel ? "Transport" : "Subscriptions",
+                                    ),
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => PlansPage(
+                                          store: widget.store,
+                                          travel: travel,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              const SizedBox(height: 10),
+                              organiserLink(),
+                              NexusFold(
+                                title: 'Budgets & financial plans',
+                                subtitle: 'Financial goals, accounts and recurring items',
+                                icon: Icons.savings_outlined,
+                                children: [
+                                  MonthStrip(
+                                    month: month,
+                                    onChange: (delta) => setState(
+                                      () => month = DateTime(
+                                        month.year,
+                                        month.month + delta,
+                                      ),
+                                    ),
+                                  ),
+                                  FinancePage(
+                                    store: widget.store,
+                                    month: month,
+                                    guarded: guarded,
+                                    busy: busy,
+                                  ),
+                                ],
+                              ),
+                            ],
+                            if (tab == 4) ...settings(),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        floatingActionButton: tab < 2
+            ? FloatingActionButton.extended(
+                onPressed: busy ? null : () => edit(),
+                icon: const Icon(Icons.add),
+                label: Text(tr(context, 'Add entry')),
               )
-              ? NavigationDestinationLabelBehavior.onlyShowSelected
-              : NavigationDestinationLabelBehavior.alwaysShow,
-          selectedIndex: tab,
-          onDestinationSelected: (i) {
-            PrismAppearance.tap(context);
-            setState(() => tab = i);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: Icon(
-                PrismAppearance.icon(
-                  Icons.space_dashboard_outlined,
-                  Icons.space_dashboard,
-                  Icons.space_dashboard_rounded,
+            : null,
+        bottomNavigationBar: LumenDock(
+          child: NavigationBar(
+            animationDuration: PrismAppearance.duration(context, 180),
+            labelBehavior:
+                compactNavigation(
+                  MediaQuery.sizeOf(context).width - 24,
+                  MediaQuery.textScalerOf(context).scale(14) / 14,
+                )
+                ? NavigationDestinationLabelBehavior.onlyShowSelected
+                : NavigationDestinationLabelBehavior.alwaysShow,
+            selectedIndex: tab,
+            onDestinationSelected: (i) {
+              PrismAppearance.tap(context);
+              setState(() => tab = i);
+            },
+            destinations: [
+              NavigationDestination(
+                icon: Icon(
+                  PrismAppearance.icon(
+                    Icons.space_dashboard_outlined,
+                    Icons.space_dashboard,
+                    Icons.space_dashboard_rounded,
+                  ),
                 ),
+                selectedIcon: const Icon(Icons.space_dashboard),
+                label: titles[0],
               ),
-              selectedIcon: const Icon(Icons.space_dashboard),
-              label: titles[0],
-            ),
-            NavigationDestination(
-              icon: Icon(
-                PrismAppearance.icon(
-                  Icons.account_balance_wallet_outlined,
-                  Icons.account_balance_wallet,
-                  Icons.account_balance_wallet_rounded,
+              NavigationDestination(
+                icon: Icon(
+                  PrismAppearance.icon(
+                    Icons.account_balance_wallet_outlined,
+                    Icons.account_balance_wallet,
+                    Icons.account_balance_wallet_rounded,
+                  ),
                 ),
+                selectedIcon: const Icon(Icons.account_balance_wallet),
+                label: titles[1],
               ),
-              selectedIcon: const Icon(Icons.account_balance_wallet),
-              label: titles[1],
-            ),
-            NavigationDestination(
-              icon: Icon(
-                PrismAppearance.icon(
-                  Icons.auto_stories_outlined,
-                  Icons.auto_stories,
-                  Icons.auto_stories_rounded,
+              NavigationDestination(
+                icon: Icon(
+                  PrismAppearance.icon(
+                    Icons.auto_stories_outlined,
+                    Icons.auto_stories,
+                    Icons.auto_stories_rounded,
+                  ),
                 ),
+                selectedIcon: const Icon(Icons.auto_stories),
+                label: titles[2],
               ),
-              selectedIcon: const Icon(Icons.auto_stories),
-              label: titles[2],
-            ),
-            NavigationDestination(
-              icon: Icon(
-                PrismAppearance.icon(
-                  Icons.calendar_month_outlined,
-                  Icons.calendar_month,
-                  Icons.calendar_month_rounded,
+              NavigationDestination(
+                icon: Icon(
+                  PrismAppearance.icon(
+                    Icons.calendar_month_outlined,
+                    Icons.calendar_month,
+                    Icons.calendar_month_rounded,
+                  ),
                 ),
+                selectedIcon: const Icon(Icons.calendar_month),
+                label: titles[3],
               ),
-              selectedIcon: const Icon(Icons.calendar_month),
-              label: titles[3],
-            ),
-            NavigationDestination(
-              icon: Icon(
-                PrismAppearance.icon(
-                  Icons.person_outline,
-                  Icons.person,
-                  Icons.person_rounded,
+              NavigationDestination(
+                icon: Icon(
+                  PrismAppearance.icon(
+                    Icons.person_outline,
+                    Icons.person,
+                    Icons.person_rounded,
+                  ),
                 ),
+                selectedIcon: const Icon(Icons.person),
+                label: titles[4],
               ),
-              selectedIcon: const Icon(Icons.person),
-              label: titles[4],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -534,18 +592,42 @@ class _LedgerShellState extends State<LedgerShell> {
       onMoney: () => setState(() => tab = 1),
     ),
     if (rows.isEmpty) EmptyLedger(onAdd: () => edit()),
-    NexusFold(
-      title: 'Monthly money & tools',
-      subtitle: 'Overview, assistant and receipt tools',
-      icon: Icons.account_balance_wallet_outlined,
-      children: [
-        MonthStrip(
-          month: month,
-          onChange: (delta) =>
-              setState(() => month = DateTime(month.year, month.month + delta)),
+    Card(
+      child: ListTile(
+        title: const Text('Monthly money & tools'),
+        subtitle: const Text('Overview, assistant and receipt tools'),
+        leading: const Icon(Icons.account_balance_wallet_outlined),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (ctx) => StatefulBuilder(
+              builder: (ctx, refresh) => Scaffold(
+                appBar: AppBar(title: const Text('Money & tools')),
+                body: SafeArea(
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      MonthStrip(
+                        month: month,
+                        onChange: (delta) {
+                          setState(
+                            () => month = DateTime(
+                              month.year,
+                              month.month + delta,
+                            ),
+                          );
+                          refresh(() {});
+                        },
+                      ),
+                      ...legacyHome(),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        ...legacyHome(),
-      ],
+      ),
     ),
   ];
   List<Widget> legacyHome() {
@@ -622,7 +704,10 @@ class _LedgerShellState extends State<LedgerShell> {
               child: SectionLabel('Recent entries', 'Selected month'),
             ),
             TextButton(
-              onPressed: () => setState(() => tab = 1),
+              onPressed: () {
+                Navigator.of(context).pop();
+                setState(() => tab = 1);
+              },
               child: Text(tr(context, 'See all')),
             ),
           ],
@@ -746,7 +831,31 @@ class _LedgerShellState extends State<LedgerShell> {
 
   List<Widget> settings() => [
     BloomProfileCard(fallbackName: widget.store.personalisation.name),
+    const Text('Second profile · Shares this device ledger and settings'),
+    const BloomProfileCard(fallbackName: '', second: true),
+    ListTile(
+      leading: const Icon(Icons.table_view_outlined),
+      title: const Text('CSV statement'),
+      subtitle: const Text('Choose accounts and dates in Finance Studio'),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => FinanceStudioPage(store: widget.store),
+        ),
+      ),
+    ),
     AtlasAppearanceShortcut(store: widget.store),
+    ListTile(
+      leading: const Icon(Icons.file_download_outlined),
+      title: const Text('Export reports'),
+      subtitle: const Text('Select a period for PDF or Excel'),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ReportingPage(store: widget.store, initialMonth: month),
+        ),
+      ),
+    ),
     Card(
       child: ListTile(
         leading: const Icon(Icons.tune),

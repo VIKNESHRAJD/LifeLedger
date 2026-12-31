@@ -32,10 +32,10 @@ Uint8List buildWorkbook(
   final cats = book['Categories'];
   book.delete('Sheet1');
   book.setDefaultSheet('Dashboard');
-  final navy = ExcelColor.fromHexString('#202D3A'),
-      cream = ExcelColor.fromHexString('#F4F0E7'),
-      teal = ExcelColor.fromHexString('#C8E8D8'),
-      coral = ExcelColor.fromHexString('#F8D5C7'),
+  final navy = ExcelColor.fromHexString('#10274A'),
+      cream = ExcelColor.fromHexString('#F0F5FC'),
+      teal = ExcelColor.fromHexString('#B9F3E7'),
+      coral = ExcelColor.fromHexString('#FFD6BF'),
       purple = ExcelColor.fromHexString('#DCD6F6');
   void put(
     Sheet s,

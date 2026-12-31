@@ -12,10 +12,10 @@ Uint8List buildAnalyticsWorkbook(AnalyticsReport r) {
   final tx = book['Entries'];
   book.delete('Sheet1');
   book.setDefaultSheet('Overview');
-  final ink = ExcelColor.fromHexString('#202D3A'),
+  final ink = ExcelColor.fromHexString('#10274A'),
       paper = ExcelColor.fromHexString('#F6F2E9'),
-      mint = ExcelColor.fromHexString('#C8E8D8'),
-      coral = ExcelColor.fromHexString('#F8D5C7'),
+      mint = ExcelColor.fromHexString('#B9F3E7'),
+      coral = ExcelColor.fromHexString('#FFD6BF'),
       lilac = ExcelColor.fromHexString('#DCD6F6');
   void row(
     Sheet s,

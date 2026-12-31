@@ -78,9 +78,11 @@ class BloomProfile {
 class BloomProfileStore {
   final File file;
   BloomProfileStore(this.file);
-  static Future<BloomProfileStore> open() async {
+  static Future<BloomProfileStore> open({bool second = false}) async {
     final dir = await getApplicationSupportDirectory();
-    return BloomProfileStore(File('${dir.path}/bloom-profile-v1.json'));
+    return BloomProfileStore(
+      File('${dir.path}/bloom-profile-v${second ? '1-secondary' : '1'}.json'),
+    );
   }
 
   File get temporary => File('${file.path}.tmp');

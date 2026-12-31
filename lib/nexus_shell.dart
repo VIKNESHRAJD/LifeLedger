@@ -1,3 +1,4 @@
+import 'academia_page.dart';
 import 'prism_style.dart';
 import 'open_accessibility.dart';
 import 'personalisation_page.dart';
@@ -191,6 +192,19 @@ class NexusToday extends StatelessWidget {
                     },
                   ),
                 ],
+              ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.school_outlined),
+                  title: const Text('Academia'),
+                  subtitle: const Text('Subjects, exams and grades'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AcademiaPage(store: store),
+                    ),
+                  ),
+                ),
               ),
               SizedBox(height: gap),
               if (visible.isEmpty)

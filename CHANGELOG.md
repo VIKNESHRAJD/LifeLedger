@@ -2,9 +2,21 @@
 
 This is the version index for LifeLedger. The original per-version notes remain in the repository. Entries describe development changes, not proof of publication or successful device testing.
 
-## Development after the current GitHub baseline
+## Development releases
 
-The reviewed GitHub main branch contains 2.27.0+43. The following later source packages were available for review. They are not yet confirmed as published in this repository.
+### 2.32.0 — Build 49
+
+- Home navigation and direct Academia access.
+- Simpler planner labels, a second optional profile card and a security shortcut.
+- Local travel and subscription plans integrated with the Organiser agenda.
+- Private account snapshots with a separate passphrase and device biometrics.
+- Midnight glass appearance and updated financial export layouts.
+
+Private account snapshots have no backup/recovery integration yet. Profiles share the ledger. Subscription records do not automatically renew. Release signing and acceptance remain separate steps.
+
+### Previous source history
+
+The 2.31.0+48 baseline is commit `2378a81`. The following entries describe development history.
 
 | Version | Changes |
 | --- | --- |

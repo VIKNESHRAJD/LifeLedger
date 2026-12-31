@@ -75,7 +75,8 @@ void main() {
     await tester.pumpWidget(LifeLedgerApp(store: store));
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('Today'), findsNWidgets(2));
+    expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Academia'), findsOneWidget);
     expect(find.text('Add entry'), findsOneWidget);
     await tester.tap(
       find.descendant(
@@ -85,6 +86,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Find an entry'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Academia'), findsOneWidget);
   });
   testWidgets('About is reached from You and version is shown only there', (
     tester,

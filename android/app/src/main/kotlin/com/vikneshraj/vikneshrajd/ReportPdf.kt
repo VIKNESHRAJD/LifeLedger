@@ -13,11 +13,11 @@ import java.util.Locale
 
 /** Summary-only PDF. All financial data stays on the device. */
 object ReportPdf {
-    private const val INK = 0xFF202D3A.toInt()
+    private const val INK = 0xFF10274A.toInt()
     private const val MINT = 0xFFC8E8D8.toInt()
     private const val CORAL = 0xFFF8D5C7.toInt()
     private const val LILAC = 0xFFDCD6F6.toInt()
-    private const val PAPER = 0xFFF6F2E9.toInt()
+    private const val PAPER = 0xFFF0F5FC.toInt()
     fun generate(data: Map<*, *>): ByteArray {
         val period = data["period"] as? String ?: error("Missing period")
         require(Regex("^[0-9]{4}(-[0-9]{2})?$").matches(period))
@@ -26,7 +26,7 @@ object ReportPdf {
         require(buckets.size <= 31 && categories.size <= 2000)
         fun number(map: Map<*, *>, key: String): Long = (map[key] as? Number)?.toLong() ?: error("Invalid report value")
         val format = NumberFormat.getNumberInstance(Locale("en", "IN")).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }
-        fun money(paise: Long) = format.format(paise / 100.0)
+        fun money(paise: Long) = format.format(java.math.BigDecimal.valueOf(paise, 2))
         val pdf = PdfDocument()
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
         var page: PdfDocument.Page? = null
@@ -52,6 +52,7 @@ object ReportPdf {
             line("Days with entries",number(data,"activeDays").toString())
             y+=14f
             heading("Cash flow by interval (INR)")
+            val peak = buckets.map { it as Map<*, *> }.maxOfOrNull { maxOf(number(it,"income"), number(it,"expense")) }?.coerceAtLeast(1L) ?: 1L
             for (item in buckets) {
                 val b=item as? Map<*,*> ?: error("Invalid interval")
                 ensure(44f);val c=page!!.canvas
@@ -60,12 +61,15 @@ object ReportPdf {
                 text(c,"In: ${money(number(b,"income"))}",168f,y+15f,10f,max=175f)
                 text(c,"Out: ${money(number(b,"expense"))}",352f,y+15f,10f,max=195f)
                 text(c,"Net: ${money(number(b,"net"))}   /   ${number(b,"count")} entries",48f,y+31f,10f,max=495f)
+                box(c,168f,y+18f,173f*(number(b,"income").toDouble()/peak).toFloat(),3f,0xFF047F76.toInt())
+                box(c,352f,y+18f,173f*(number(b,"expense").toDouble()/peak).toFloat(),3f,0xFFCA4C23.toInt())
                 y+=43f
             }
             y+=12f;heading("Spending by category (INR)")
             if(categories.isEmpty())line("No recorded expenses","0.00")
             val total=number(data,"expense").coerceAtLeast(1L)
-            for(item in categories){val cat=item as? Map<*,*> ?: error("Invalid category");val v=number(cat,"value");ensure(39f);val c=page!!.canvas;line(cat["name"].toString(),money(v));box(c,40f,y,515f,7f,PAPER);box(c,40f,y,515f*(v.toDouble()/total).coerceIn(0.0,1.0).toFloat(),7f,0xFF527D68.toInt());y+=13f}
+            val palette = intArrayOf(0xFF1264CA.toInt(), 0xFF047F76.toInt(), 0xFF9434AF.toInt(), 0xFFC34E21.toInt())
+            for((categoryIndex,item) in categories.withIndex()){val cat=item as? Map<*,*> ?: error("Invalid category");val v=number(cat,"value");ensure(39f);val c=page!!.canvas;line(cat["name"].toString(),money(v));box(c,40f,y,515f,7f,PAPER);box(c,40f,y,515f*(v.toDouble()/total).coerceIn(0.0,1.0).toFloat(),7f,palette[categoryIndex % palette.size]);y+=13f}
             ensure(46f);text(page!!.canvas,"Recorded entries only. Internal transfers excluded.",40f,y+14f,10f);text(page!!.canvas,"Unencrypted summary; store privately. Zero is not proof of no activity.",40f,y+28f,9f)
             finish()
             return ByteArrayOutputStream().use { out -> pdf.writeTo(out);out.toByteArray() }

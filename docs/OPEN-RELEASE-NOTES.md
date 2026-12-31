@@ -1,4 +1,4 @@
-# LifeLedger 2.31.0 (CORTEX) — release notes draft
+# LifeLedger 2.32.0 — release notes draft
 
 LifeLedger is a local-first Flutter application for personal finance, planning,
 notes, academic organisation and optional wellness tracking. CORTEX adds
@@ -14,6 +14,20 @@ recovery and privacy improvements, and release validation.
 - Chronos adaptive planning, Cortex local analysis and selected encrypted
   archive/exchange tools including Aegis and Continuum.
 - Light and dark themes, customizable palettes and glass-style surfaces.
+
+## Changes in 2.32.0
+
+- Direct Academia access, Home navigation and clearer planner labels.
+- Optional second profile card sharing the existing ledger.
+- Private account snapshots, separate from the main ledger totals.
+- Travel and subscription records stored alongside Organiser records.
+- Midnight glass palette and updated PDF, Excel and CSV presentation.
+
+The private account book uses a separate passphrase and platform biometrics.
+Its data is not included in the complete backup workflow. Profiles do not
+isolate their data. Travel reminders and subscription renewals are dated
+agenda items, without automatic billing or dedicated notification scheduling.
+The new behaviour requires physical-device acceptance and recovery review.
 
 ## Distribution scope
 

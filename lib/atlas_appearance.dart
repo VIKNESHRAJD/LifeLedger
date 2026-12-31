@@ -15,6 +15,7 @@ class AtlasStyle {
   final bool glass;
   const AtlasStyle({this.palette = 'Original', this.glass = true});
   static const palettes = <String, Color>{
+    'Midnight glass': Color(0xFF579CFF),
     'Original': Color(0xFF6475C7),
     'Sapphire': Color(0xFF2768D8),
     'Jade': Color(0xFF087D62),
@@ -116,8 +117,17 @@ abstract final class AtlasAppearance {
         ? original.onPrimary
         : generated.onPrimary;
     final canvas = dark ? Colors.black : const Color(0xFFF5F5F7);
-    final surface = dark ? const Color(0xFF141416) : Colors.white;
-    final high = dark ? const Color(0xFF202024) : const Color(0xFFECEEF2);
+    final midnight = dark && p.palette == 'Midnight glass';
+    final surface = midnight
+        ? const Color(0xFF080D17)
+        : dark
+        ? const Color(0xFF141416)
+        : Colors.white;
+    final high = midnight
+        ? const Color(0xFF101E32)
+        : dark
+        ? const Color(0xFF202024)
+        : const Color(0xFFECEEF2);
     final highest = dark ? const Color(0xFF29292E) : const Color(0xFFE2E5EB);
     final border = dark ? const Color(0xFF36363D) : const Color(0xFFD9DBE1);
     final scheme = original.copyWith(

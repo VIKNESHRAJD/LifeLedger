@@ -14,7 +14,7 @@ The primary target is Android. The project is maintained by [Vikneshraj D](https
 
 ## Project status
 
-The source currently declares **2.31.0+48 (CORTEX)** in [pubspec.yaml](pubspec.yaml). OPEN is a maintenance and release-readiness effort, not a separately published application version. Production signing and recovery validation are still required before a public binary release.
+The source currently declares **2.32.0+49** in [pubspec.yaml](pubspec.yaml). This development increment follows CORTEX and adds navigation, study access, transport planning, subscription records, private account snapshots and report improvements. A signed binary, physical-device acceptance and recovery review are required before public distribution.
 
 ## Screenshots
 

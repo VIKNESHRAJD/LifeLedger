@@ -660,7 +660,7 @@ class _ChronosPageState extends State<ChronosPage> {
     final now = DateTime.now();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('C H R O N O S'),
+        title: const Text('Focus timer'),
         actions: [
           IconButton(
             tooltip: 'Open AEON',
@@ -718,7 +718,7 @@ class _ChronosPageState extends State<ChronosPage> {
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.schedule),
-                      title: const Text('CHRONOS'),
+                      title: const Text('Adaptive planner'),
                       subtitle: const Text('Adaptive planning & routines'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: busy || loading
@@ -738,7 +738,7 @@ class _ChronosPageState extends State<ChronosPage> {
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.insights),
-                      title: const Text('AEON'),
+                      title: const Text('Activity insights'),
                       subtitle: const Text('Life analytics & reviews'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: busy
