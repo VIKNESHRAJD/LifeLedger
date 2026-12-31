@@ -128,8 +128,16 @@ abstract final class AtlasAppearance {
         : dark
         ? const Color(0xFF202024)
         : const Color(0xFFECEEF2);
-    final highest = dark ? const Color(0xFF29292E) : const Color(0xFFE2E5EB);
-    final border = dark ? const Color(0xFF36363D) : const Color(0xFFD9DBE1);
+    final highest = midnight
+        ? const Color(0xFF192B46)
+        : dark
+        ? const Color(0xFF29292E)
+        : const Color(0xFFE2E5EB);
+    final border = midnight
+        ? const Color(0xFF304B72)
+        : dark
+        ? const Color(0xFF36363D)
+        : const Color(0xFFD9DBE1);
     final scheme = original.copyWith(
       primary: primary,
       onPrimary: onPrimary,
@@ -148,6 +156,7 @@ abstract final class AtlasAppearance {
       surfaceContainerHigh: high,
       surfaceContainerHighest: highest,
       outlineVariant: border,
+      outline: midnight ? const Color(0xFF88A5CD) : original.outline,
       surfaceTint: Colors.transparent,
     );
     return PrismAppearance.theme(

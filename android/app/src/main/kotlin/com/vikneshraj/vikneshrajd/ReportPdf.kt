@@ -27,6 +27,10 @@ object ReportPdf {
         fun number(map: Map<*, *>, key: String): Long = (map[key] as? Number)?.toLong() ?: error("Invalid report value")
         val format = NumberFormat.getNumberInstance(Locale("en", "IN")).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }
         fun money(paise: Long) = format.format(java.math.BigDecimal.valueOf(paise, 2))
+        fun fraction(value: Long, maximum: Long): Float =
+            if (maximum <= 0L) 0f else (value.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
+        val incomeColor = 0xFF047F76.toInt()
+        val expenseColor = 0xFFCA4C23.toInt()
         val pdf = PdfDocument()
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG)
         var page: PdfDocument.Page? = null
@@ -51,6 +55,20 @@ object ReportPdf {
             line("Recorded entries",number(data,"count").toString())
             line("Days with entries",number(data,"activeDays").toString())
             y+=14f
+            heading("Income vs expenses (same scale)")
+            val income = number(data,"income")
+            val expense = number(data,"expense")
+            val maxFlow = maxOf(income, expense, 1L)
+            for ((label, value, color) in listOf(Triple("Income", income, incomeColor), Triple("Expenses", expense, expenseColor))) {
+                ensure(37f)
+                val c = page!!.canvas
+                text(c,label,40f,y+12f,11f,INK,true,max=142f)
+                text(c,money(value),365f,y+12f,11f,INK,true,max=190f)
+                box(c,40f,y+17f,515f,10f,PAPER)
+                box(c,40f,y+17f,515f*fraction(value,maxFlow),10f,color)
+                y+=36f
+            }
+            y+=8f
             heading("Cash flow by interval (INR)")
             val peak = buckets.map { it as Map<*, *> }.maxOfOrNull { maxOf(number(it,"income"), number(it,"expense")) }?.coerceAtLeast(1L) ?: 1L
             for (item in buckets) {
@@ -61,15 +79,15 @@ object ReportPdf {
                 text(c,"In: ${money(number(b,"income"))}",168f,y+15f,10f,max=175f)
                 text(c,"Out: ${money(number(b,"expense"))}",352f,y+15f,10f,max=195f)
                 text(c,"Net: ${money(number(b,"net"))}   /   ${number(b,"count")} entries",48f,y+31f,10f,max=495f)
-                box(c,168f,y+18f,173f*(number(b,"income").toDouble()/peak).toFloat(),3f,0xFF047F76.toInt())
-                box(c,352f,y+18f,173f*(number(b,"expense").toDouble()/peak).toFloat(),3f,0xFFCA4C23.toInt())
+                box(c,168f,y+18f,173f*fraction(number(b,"income"),peak),5f,incomeColor)
+                box(c,352f,y+18f,173f*fraction(number(b,"expense"),peak),5f,expenseColor)
                 y+=43f
             }
             y+=12f;heading("Spending by category (INR)")
             if(categories.isEmpty())line("No recorded expenses","0.00")
             val total=number(data,"expense").coerceAtLeast(1L)
-            val palette = intArrayOf(0xFF1264CA.toInt(), 0xFF047F76.toInt(), 0xFF9434AF.toInt(), 0xFFC34E21.toInt())
-            for((categoryIndex,item) in categories.withIndex()){val cat=item as? Map<*,*> ?: error("Invalid category");val v=number(cat,"value");ensure(39f);val c=page!!.canvas;line(cat["name"].toString(),money(v));box(c,40f,y,515f,7f,PAPER);box(c,40f,y,515f*(v.toDouble()/total).coerceIn(0.0,1.0).toFloat(),7f,palette[categoryIndex % palette.size]);y+=13f}
+            val palette = intArrayOf(0xFF1264CA.toInt(), 0xFF047F76.toInt(), 0xFF9434AF.toInt(), 0xFFC34E21.toInt(), 0xFFAD2674.toInt(), 0xFF776000.toInt(), 0xFF374AB4.toInt(), 0xFF397B18.toInt())
+            for((categoryIndex,item) in categories.withIndex()){val cat=item as? Map<*,*> ?: error("Invalid category");val v=number(cat,"value");ensure(39f);val c=page!!.canvas;line(cat["name"].toString(),"${money(v)}  ·  ${String.format(Locale.ROOT, "%.1f%%", fraction(v,total)*100)}");box(c,40f,y,515f,8f,PAPER);box(c,40f,y,515f*fraction(v,total),8f,palette[categoryIndex % palette.size]);y+=13f}
             ensure(46f);text(page!!.canvas,"Recorded entries only. Internal transfers excluded.",40f,y+14f,10f);text(page!!.canvas,"Unencrypted summary; store privately. Zero is not proof of no activity.",40f,y+28f,9f)
             finish()
             return ByteArrayOutputStream().use { out -> pdf.writeTo(out);out.toByteArray() }

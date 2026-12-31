@@ -93,7 +93,11 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name.trim().isEmpty ? 'Profile' : name,
+                        name.trim().isEmpty
+                            ? (widget.second
+                                  ? 'Add second profile'
+                                  : 'Add primary profile')
+                            : name,
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -104,7 +108,9 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
                       Text(
                         snapshot.hasError
                             ? 'Profile unavailable · tap to retry'
-                            : 'Personal details',
+                            : widget.second
+                            ? 'Second profile · same device ledger'
+                            : 'Primary profile · optional details',
                         style: TextStyle(color: s.onSurfaceVariant),
                       ),
                     ],
@@ -291,7 +297,9 @@ class _BloomProfilePageState extends State<BloomProfilePage> {
   Widget build(BuildContext context) {
     final age = BloomProfile(birthDate: birthDate).age(DateTime.now());
     return Scaffold(
-      appBar: AppBar(title: const Text('Your profile')),
+      appBar: AppBar(
+        title: Text(widget.second ? 'Second profile' : 'Primary profile'),
+      ),
       body: SafeArea(
         child: loading
             ? const Center(child: CircularProgressIndicator())

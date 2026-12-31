@@ -1,12 +1,14 @@
 """Test the desktop generator without running Flutter or touching user records."""
 import hashlib
+import re
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
 
 from prepare_desktop import (
     PACKAGE, check_destination, directive_uris, locked_version,
-    plan, platform_for_host,
+    plan, platform_for_host, required_text,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,6 +40,15 @@ class GeneratorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             locked_version(hosted.replace("hosted", "path"), "demo")
 
+    def test_version_generation_accepts_real_release_versions(self):
+        for version in ("2.33.0+50", "2.34.0+51", "2.35.0+52"):
+            def read(source, name):
+                value = required_text(source, name)
+                return re.sub(r"(?m)^version:.*$", "version: " + version, value) if name == "pubspec.yaml" else value
+            with self.subTest(version=version), patch("prepare_desktop.required_text", side_effect=read):
+                _, _, manifest, _ = plan(ROOT)
+                self.assertIn("version: " + version + "\n", manifest)
+
     def test_actual_source_plan_has_desktop_adapters_and_no_mobile_plugins(self):
         # Run this after installation from the repository, not the ZIP.
         files = [ROOT / "pubspec.yaml", ROOT / "pubspec.lock", ROOT / "lib/main.dart"]
@@ -52,6 +63,8 @@ class GeneratorTests(unittest.TestCase):
         self.assertIn("File(location.path)", modules["continuum_documents.dart"])
         self.assertNotIn("MethodChannel", modules["chronos_adaptive_sources.dart"])
         self.assertIn(f"name: {PACKAGE}", manifest)
+        version = re.search(r"(?m)^version:.+$", files[0].read_text())[0]
+        self.assertIn(version + "\n", manifest)
         self.assertIn("file_selector", deps)
         self.assertIn("sqflite_common_ffi", deps)
         self.assertTrue({"google_sign_in", "local_auth", "google_mlkit_text_recognition"}.isdisjoint(deps))

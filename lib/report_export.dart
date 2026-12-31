@@ -42,12 +42,26 @@ Uint8List buildAnalyticsWorkbook(AnalyticsReport r) {
 
   TextCellValue text(String x) => TextCellValue(x);
   DoubleCellValue amount(int x) => DoubleCellValue(x / 100);
+  final peak = r.income > r.expense ? r.income : r.expense;
+  TextCellValue comparison(int value) => text(
+    List.filled(peak == 0 ? 0 : (value / peak * 20).round(), '■').join(),
+  );
   row(dashboard, 0, [
     text('LIFELEDGER / ANALYTICS'),
     text(r.period.label),
+    text('Comparison (20 blocks)'),
   ], header: true);
-  row(dashboard, 1, [text('Income (INR)'), amount(r.income)], fill: mint);
-  row(dashboard, 2, [text('Expenses (INR)'), amount(r.expense)], fill: coral);
+  dashboard.setColumnWidth(2, 36);
+  row(dashboard, 1, [
+    text('Income (INR)'),
+    amount(r.income),
+    comparison(r.income),
+  ], fill: mint);
+  row(dashboard, 2, [
+    text('Expenses (INR)'),
+    amount(r.expense),
+    comparison(r.expense),
+  ], fill: coral);
   row(dashboard, 3, [text('Net cash flow (INR)'), amount(r.net)], fill: lilac);
   row(dashboard, 4, [text('Recorded entries'), IntCellValue(r.rows.length)]);
   row(dashboard, 5, [text('Days with entries'), IntCellValue(r.activeDays)]);
@@ -87,7 +101,7 @@ Uint8List buildAnalyticsWorkbook(AnalyticsReport r) {
       amount(e.value),
       DoubleCellValue(share * 100),
       text(List.filled((share * 20).round(), '■').join()),
-    ], fill: lilac);
+    ], fill: index.isEven ? lilac : paper);
   }
   row(tx, 0, [
     text('Date'),
@@ -97,6 +111,8 @@ Uint8List buildAnalyticsWorkbook(AnalyticsReport r) {
     text('INR'),
     text('Account ID'),
     text('Receipt reference'),
+    text('Debit (INR)'),
+    text('Credit (INR)'),
   ], header: true);
   tx.setColumnWidth(1, 38);
   for (var i = 0; i < r.rows.length; i++) {
@@ -109,7 +125,9 @@ Uint8List buildAnalyticsWorkbook(AnalyticsReport r) {
       amount(e.paise),
       text(e.accountId),
       text(e.receiptRef ?? ''),
-    ]);
+      if (e.income) text('') else amount(e.paise),
+      if (e.income) amount(e.paise) else text(''),
+    ], fill: e.income ? mint : coral);
   }
   return Uint8List.fromList(
     book.save() ?? (throw StateError('Could not encode report')),

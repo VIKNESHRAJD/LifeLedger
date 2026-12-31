@@ -346,8 +346,8 @@ class _LedgerShellState extends State<LedgerShell> {
                     center: Alignment.topRight,
                     radius: 1.12,
                     colors: [
-                      Color(0xff11274a),
-                      Color(0xff040913),
+                      Color(0xff17375f),
+                      Color(0xff080f20),
                       Colors.black,
                     ],
                   )
@@ -854,31 +854,49 @@ class _LedgerShellState extends State<LedgerShell> {
       ),
     ),
     BloomProfileCard(fallbackName: widget.store.personalisation.name),
-    const Text('Second profile · Shares this device ledger and settings'),
     const BloomProfileCard(fallbackName: '', second: true),
-    ListTile(
-      leading: const Icon(Icons.table_view_outlined),
-      title: const Text('CSV statement'),
-      subtitle: const Text('Choose accounts and dates in Finance Studio'),
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-          builder: (_) => FinanceStudioPage(store: widget.store),
-        ),
+    Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const ListTile(
+            leading: Icon(Icons.file_download_outlined),
+            title: Text('Export shortcuts'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.table_view_outlined),
+            title: const Text('CSV statement — debit and credit'),
+            subtitle: const Text('Choose accounts and dates in Finance Studio'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => FinanceStudioPage(store: widget.store),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.file_download_outlined),
+            title: const Text('PDF & Excel analytics'),
+            subtitle: const Text('Select a period for PDF or Excel'),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    ReportingPage(store: widget.store, initialMonth: month),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.grid_on_outlined),
+            title: const Text('Full ledger Excel'),
+            subtitle: const Text(
+              'Choose dates and review privacy before saving',
+            ),
+            onTap: busy ? null : export,
+          ),
+        ],
       ),
     ),
     AtlasAppearanceShortcut(store: widget.store),
-    ListTile(
-      leading: const Icon(Icons.file_download_outlined),
-      title: const Text('Export reports'),
-      subtitle: const Text('Select a period for PDF or Excel'),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) =>
-              ReportingPage(store: widget.store, initialMonth: month),
-        ),
-      ),
-    ),
     Card(
       child: ListTile(
         leading: const Icon(Icons.tune),

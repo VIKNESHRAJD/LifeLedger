@@ -7,7 +7,7 @@
     "area": "Installation",
     "independent": true,
     "steps": "Install a fresh candidate on a spare physical Android device or separate test profile; open without login.",
-    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.34.0."
+    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.35.0."
   },
   {
     "id": "AND-02",
@@ -397,7 +397,7 @@
     "area": "Version",
     "independent": true,
     "steps": "Open About and scan top-level screens for version labels.",
-    "expected": "Version shown in About as v2.34.0 format with release note; no inconsistent versions elsewhere."
+    "expected": "Version shown in About as v2.35.0 format with release note; no inconsistent versions elsewhere."
   },
   {
     "id": "AND-41",
@@ -567,5 +567,55 @@
     "independent": false,
     "steps": "Back up and restore fictional Organiser records using existing flow, restart and work offline.",
     "expected": "Records round-trip; no automatic billing or dedicated notification scheduling."
+  },
+  {
+    "id": "APP-35-01",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Midnight Glass",
+    "independent": true,
+    "steps": "Select Midnight glass in dark mode; open settings, ledger and dialogs; switch to light and restart.",
+    "expected": "Black canvas, blue surfaces, legible controls; selection persists without forcing dark mode."
+  },
+  {
+    "id": "APP-35-02",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Export formats",
+    "independent": true,
+    "steps": "Export fictional income, expenses and zero records; inspect PDF, both Excel workbooks and CSV.",
+    "expected": "Comparison uses common scale, percentages and colours; debit/credit correct, original columns retained, CSV line endings consistent."
+  },
+  {
+    "id": "APP-35-03",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Export shortcuts",
+    "independent": false,
+    "steps": "Open each Settings export shortcut and cancel before saving; then export fictional data.",
+    "expected": "Expected export screen/dialog and privacy warning; cancellation saves nothing."
+  },
+  {
+    "id": "APP-35-04",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Profiles",
+    "independent": true,
+    "steps": "Save distinct primary and secondary names then clear secondary, restart.",
+    "expected": "Primary remains; shared ledger unchanged."
+  },
+  {
+    "id": "APP-35-05",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Academia security",
+    "independent": true,
+    "steps": "Open locked security settings; attempt canceled biometrics, wrong passphrase, then correct authentication; background over one minute.",
+    "expected": "No bypass or disclosure; correct encrypted records recover and background relocks."
   }
 ]

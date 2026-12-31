@@ -163,7 +163,11 @@ class _AcademiaPageState extends State<AcademiaPage>
     if (!ready ||
         !await authenticateDevice(biometricOnly: biometricOnly) ||
         !active(token)) {
-      notice('Device authentication required.');
+      notice(
+        biometricOnly
+            ? 'Biometric authentication required. Check enrollment or choose the device authentication option.'
+            : 'Device authentication required.',
+      );
       return;
     }
     if (!mounted) {
@@ -577,12 +581,33 @@ class _AcademiaPageState extends State<AcademiaPage>
       appBar: AppBar(
         title: const Text('Academia'),
         actions: [
-          if (d != null)
-            IconButton(
-              tooltip: 'Security settings',
-              icon: const Icon(Icons.settings_outlined),
-              onPressed: busy ? null : () => setState(() => tab = 2),
-            ),
+          IconButton(
+            tooltip: 'Security settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: busy || obscured
+                ? null
+                : () {
+                    if (d != null) {
+                      setState(() => tab = 2);
+                    } else {
+                      showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Academia security'),
+                          content: const Text(
+                            'Unlock or create with device authentication and your separate academic passphrase. Biometrics require enrollment in system settings. No passphrase reset or biometric-only bypass is available.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Close'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                  },
+          ),
           if (d != null)
             IconButton(
               tooltip: 'Lock workspace',
@@ -606,10 +631,14 @@ class _AcademiaPageState extends State<AcademiaPage>
                         'Device authentication and a separate passphrase. Records and imported PDFs are encrypted.',
                       ),
                       if (error != null) Text(error!),
-                      if (ready && envelope != null)
+                      if (ready)
                         OutlinedButton.icon(
                           icon: const Icon(Icons.fingerprint),
-                          label: const Text('Biometrics + passphrase'),
+                          label: Text(
+                            envelope == null
+                                ? 'Create with biometrics + passphrase'
+                                : 'Biometrics + passphrase',
+                          ),
                           onPressed: busy
                               ? null
                               : () => unlock(biometricOnly: true),
@@ -762,7 +791,7 @@ class _AcademiaPageState extends State<AcademiaPage>
                     ] else ...[
                       card('Privacy', [
                         const Text(
-                          'Encrypted archive · device authentication · passphrase · background relock after 1 minute',
+                          'Encrypted archive · device authentication + passphrase · background relock after 1 minute. Choose biometric authentication on the lock screen; it never replaces the passphrase.',
                         ),
                         const Text(
                           'No academic content is sent to the weekly planner or Drive automatically.',

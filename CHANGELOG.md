@@ -4,6 +4,14 @@ This is the version index for LifeLedger. The original per-version notes remain 
 
 ## Development releases
 
+### 2.35.0 — Build 52
+
+- Deeper Midnight Glass blue surfaces and outlines; existing light mode remains available.
+- Summary PDF comparison bars, eight category colours and category percentages; Excel debit and credit columns and distinct transaction colours.
+- Separate PDF/Excel, full ledger Excel and CSV shortcuts; consistent CSV line endings.
+- Clearly labelled optional profiles and Academia security controls. Existing encrypted archives, passphrase requirements and signing identity remain unchanged.
+- Desktop generator and regression tests; physical device acceptance remains required.
+
 ### 2.34.0 — Build 51
 
 - Responsive Transport dashboard and scrollable, grouped Bus and Train editors.
