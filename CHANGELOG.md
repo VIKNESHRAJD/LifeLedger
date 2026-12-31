@@ -4,6 +4,14 @@ This is the version index for LifeLedger. The original per-version notes remain 
 
 ## Development releases
 
+### 2.34.0 — Build 51
+
+- Responsive Transport dashboard and scrollable, grouped Bus and Train editors.
+- Vehicle profiles, fuel/charging records, optional distance and efficiency, maintenance and dated reminders.
+- Calendar date and type filtering, upcoming agenda, edit/reuse/completion controls and explicit deletion.
+- Integer-paise transport totals by month and vehicle, and CSV export with spreadsheet formula escaping.
+- Existing ride records remain in Organiser; no database migration or automatic ledger posting. See [device acceptance addendum](docs/uat/V2.34-ADDENDUM.md).
+
 ### 2.33.0 — Build 50
 
 - Private account cards, due-date selection, explicit removal and validated integer-paise records.

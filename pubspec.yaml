@@ -16,8 +16,8 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 2.33.0+50
-lifeledger_release_note: "Private account recovery and structured subscription renewal plans."
+version: 2.34.0+51
+lifeledger_release_note: "Responsive transportation, vehicle records, fuel, maintenance and local CSV."
 
 environment:
   sdk: ^3.14.0

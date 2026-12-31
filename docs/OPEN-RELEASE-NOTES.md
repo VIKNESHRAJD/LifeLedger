@@ -1,4 +1,4 @@
-# LifeLedger 2.33.0 — release notes draft
+# LifeLedger 2.34.0 — release notes draft
 
 LifeLedger is a local-first Flutter application for personal finance, planning,
 notes, academic organisation and optional wellness tracking. CORTEX adds
@@ -15,7 +15,14 @@ recovery and privacy improvements, and release validation.
   archive/exchange tools including Aegis and Continuum.
 - Light and dark themes, customizable palettes and glass-style surfaces.
 
-## Changes in 2.33.0
+## Changes in 2.34.0
+
+- Grouped, accessible transportation forms with vehicle-linked fuel and maintenance logs.
+- Calendar filters, upcoming agenda, monthly cost summaries and private local CSV export.
+- Existing Organiser records stay in place. Costs represent recorded/planned transport amounts, not bank or ledger transactions; no live transit feed or dedicated notifications.
+- Physical-device acceptance is required; see the [2.34 acceptance addendum](uat/V2.34-ADDENDUM.md).
+
+## Retained from 2.33.0
 
 - Private account snapshot editing, removal, date selection and separate encrypted backup verification and restore.
 - A dedicated subscription workspace with mobile/fibre providers, OTT names, day/month renewal cycles and CSV export.

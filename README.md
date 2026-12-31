@@ -14,7 +14,7 @@ The primary target is Android. The project is maintained by [Vikneshraj D](https
 
 ## Project status
 
-The source currently declares **2.33.0+50** in [pubspec.yaml](pubspec.yaml). This development increment adds encrypted private account export, verification and recovery, and explicit subscription renewal cycles. The 2.32.0 navigation, study access, transport and reporting improvements remain in place. A signed binary, physical-device acceptance and recovery review are required before public distribution.
+The source currently declares **2.34.0+51** in [pubspec.yaml](pubspec.yaml). This development increment adds responsive transport forms, vehicle-linked fuel and maintenance records, agenda filtering, monthly costs and CSV export. The private account and subscription features remain in place. The 2.32.0 navigation, study access, transport and reporting improvements remain in place. A signed binary, physical-device acceptance and recovery review are required before public distribution.
 
 ## Screenshots
 

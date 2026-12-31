@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'ledger_data.dart';
+import 'transport_page.dart';
 
 const planTypes = {
   'Bus': Icons.directions_bus_outlined,
@@ -53,6 +54,7 @@ class _PlansState extends State<PlansPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.travel) return TransportPage(store: widget.store);
     final travel = widget.travel;
     final kinds = travel ? planTypes.keys.take(4) : planTypes.keys.skip(4);
     final theme = Theme.of(context);
