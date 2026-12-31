@@ -4,6 +4,12 @@ This is the version index for LifeLedger. The original per-version notes remain 
 
 ## Development releases
 
+### 2.36.0 — Build 53
+
+- Transportation-specific appearance inspired by Selene's local glass surfaces, with sky-blue light mode, starry deep-blue dark mode and a Follow LifeLedger option.
+- The palette is saved locally, independently of existing transport, finance and Selene records. Record editors follow the selected mode.
+- Static stars and translucent glass-style panels; high-contrast mode uses solid surfaces. Existing responsive forms and free fares remain unchanged.
+
 ### 2.35.0 — Build 52
 
 - Deeper Midnight Glass blue surfaces and outlines; existing light mode remains available.

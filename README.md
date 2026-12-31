@@ -14,7 +14,7 @@ The primary target is Android. The project is maintained by [Vikneshraj D](https
 
 ## Project status
 
-The source currently declares **2.35.0+52** in [pubspec.yaml](pubspec.yaml). This development increment improves Midnight Glass, financial PDF and Excel presentation, debit and credit exports, settings shortcuts and profile/Academia controls. Responsive transport forms and vehicle records remain in place. The private account and subscription features remain in place. The 2.32.0 navigation, study access, transport and reporting improvements remain in place. A signed binary, physical-device acceptance and recovery review are required before public distribution.
+The source currently declares **2.36.0+53** in [pubspec.yaml](pubspec.yaml). Transportation now has independent Sky Blue Glass, Starry Night Blue and Follow LifeLedger appearance options, with matching record editors. Midnight Glass, export and profile improvements remain in place. Responsive transport forms and vehicle records remain in place. The private account and subscription features remain in place. The 2.32.0 navigation, study access, transport and reporting improvements remain in place. A signed binary, physical-device acceptance and recovery review are required before public distribution.
 
 ## Screenshots
 
