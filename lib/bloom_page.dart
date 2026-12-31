@@ -18,14 +18,20 @@ class BloomDock extends StatelessWidget {
 
 class BloomProfileCard extends StatefulWidget {
   final String fallbackName;
-  const BloomProfileCard({super.key, required this.fallbackName});
+  final bool second;
+  const BloomProfileCard({
+    this.second = false,
+    super.key,
+    required this.fallbackName,
+  });
   @override
   State<BloomProfileCard> createState() => _BloomProfileCardState();
 }
 
 class _BloomProfileCardState extends State<BloomProfileCard> {
   late Future<BloomProfile> profile;
-  Future<BloomProfile> load() async => (await BloomProfileStore.open()).read();
+  Future<BloomProfile> load() async =>
+      (await BloomProfileStore.open(second: widget.second)).read();
   @override
   void initState() {
     super.initState();
@@ -35,7 +41,10 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
   Future<void> open() async {
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => BloomProfilePage(fallbackName: widget.fallbackName),
+        builder: (_) => BloomProfilePage(
+          second: widget.second,
+          fallbackName: widget.fallbackName,
+        ),
       ),
     );
     if (mounted) {
@@ -84,7 +93,11 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        name.trim().isEmpty ? 'Profile' : name,
+                        name.trim().isEmpty
+                            ? (widget.second
+                                  ? 'Add second profile'
+                                  : 'Add primary profile')
+                            : name,
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
@@ -95,7 +108,9 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
                       Text(
                         snapshot.hasError
                             ? 'Profile unavailable · tap to retry'
-                            : 'Personal details',
+                            : widget.second
+                            ? 'Second profile · same device ledger'
+                            : 'Primary profile · optional details',
                         style: TextStyle(color: s.onSurfaceVariant),
                       ),
                     ],
@@ -113,7 +128,12 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
 
 class BloomProfilePage extends StatefulWidget {
   final String fallbackName;
-  const BloomProfilePage({super.key, this.fallbackName = ''});
+  final bool second;
+  const BloomProfilePage({
+    this.second = false,
+    super.key,
+    this.fallbackName = '',
+  });
   @override
   State<BloomProfilePage> createState() => _BloomProfilePageState();
 }
@@ -147,7 +167,7 @@ class _BloomProfilePageState extends State<BloomProfilePage> {
 
   Future<void> load() async {
     try {
-      final repo = await BloomProfileStore.open();
+      final repo = await BloomProfileStore.open(second: widget.second);
       if (!mounted) return;
       store = repo;
       final p = await repo.read();
@@ -277,7 +297,9 @@ class _BloomProfilePageState extends State<BloomProfilePage> {
   Widget build(BuildContext context) {
     final age = BloomProfile(birthDate: birthDate).age(DateTime.now());
     return Scaffold(
-      appBar: AppBar(title: const Text('Your profile')),
+      appBar: AppBar(
+        title: Text(widget.second ? 'Second profile' : 'Primary profile'),
+      ),
       body: SafeArea(
         child: loading
             ? const Center(child: CircularProgressIndicator())

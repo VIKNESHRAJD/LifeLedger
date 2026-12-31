@@ -159,9 +159,15 @@ class _AcademiaPageState extends State<AcademiaPage>
       ) ==
       true;
 
-  Future<void> unlock() => run((token) async {
-    if (!ready || !await authenticateDevice() || !active(token)) {
-      notice('Device authentication required.');
+  Future<void> unlock({bool biometricOnly = false}) => run((token) async {
+    if (!ready ||
+        !await authenticateDevice(biometricOnly: biometricOnly) ||
+        !active(token)) {
+      notice(
+        biometricOnly
+            ? 'Biometric authentication required. Check enrollment or choose the device authentication option.'
+            : 'Device authentication required.',
+      );
       return;
     }
     if (!mounted) {
@@ -536,7 +542,7 @@ class _AcademiaPageState extends State<AcademiaPage>
                   );
                 },
           icon: const Icon(Icons.timer_outlined),
-          label: const Text('Open Pomodoro / Chronos'),
+          label: const Text('Open focus timer'),
         ),
       ]),
     ];
@@ -573,8 +579,35 @@ class _AcademiaPageState extends State<AcademiaPage>
         [];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('A C A D E M I A'),
+        title: const Text('Academia'),
         actions: [
+          IconButton(
+            tooltip: 'Security settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: busy || obscured
+                ? null
+                : () {
+                    if (d != null) {
+                      setState(() => tab = 2);
+                    } else {
+                      showDialog<void>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: const Text('Academia security'),
+                          content: const Text(
+                            'Unlock or create with device authentication and your separate academic passphrase. Biometrics require enrollment in system settings. No passphrase reset or biometric-only bypass is available.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context),
+                              child: const Text('Close'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+                  },
+          ),
           if (d != null)
             IconButton(
               tooltip: 'Lock workspace',
@@ -591,18 +624,30 @@ class _AcademiaPageState extends State<AcademiaPage>
                 children: [
                   if (busy) const LinearProgressIndicator(),
                   if (d == null)
-                    card('S O V E R E I G N', [
-                      const Icon(Icons.lock_outline, size: 44),
+                    card('Study workspace', [
+                      const Icon(Icons.school_outlined, size: 40),
                       const Text('Private academic workspace'),
                       const Text(
                         'Device authentication and a separate passphrase. Records and imported PDFs are encrypted.',
                       ),
                       if (error != null) Text(error!),
+                      if (ready)
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.fingerprint),
+                          label: Text(
+                            envelope == null
+                                ? 'Create with biometrics + passphrase'
+                                : 'Biometrics + passphrase',
+                          ),
+                          onPressed: busy
+                              ? null
+                              : () => unlock(biometricOnly: true),
+                        ),
                       FilledButton(
                         onPressed: busy
                             ? null
                             : ready
-                            ? unlock
+                            ? () => unlock()
                             : load,
                         child: Text(
                           ready
@@ -746,10 +791,10 @@ class _AcademiaPageState extends State<AcademiaPage>
                     ] else ...[
                       card('Privacy', [
                         const Text(
-                          'Encrypted archive · device authentication · passphrase · background relock after 1 minute',
+                          'Encrypted archive · device authentication + passphrase · background relock after 1 minute. Choose biometric authentication on the lock screen; it never replaces the passphrase.',
                         ),
                         const Text(
-                          'No academic content is sent to ORACLE or Drive automatically.',
+                          'No academic content is sent to the weekly planner or Drive automatically.',
                         ),
                         FilledButton(
                           onPressed: busy ? null : backup,

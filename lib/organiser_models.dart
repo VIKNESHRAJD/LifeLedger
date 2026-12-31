@@ -1,4 +1,5 @@
 import 'finance_models.dart';
+import 'subscription_cycle.dart';
 
 const organiserKinds = [
   'Task',
@@ -120,10 +121,15 @@ class OrganiserItem {
     if (kind != 'Subscription' || !dueBy(today)) {
       throw const FormatException('Renewal is not due yet');
     }
-    final d = DateTime.parse(date);
-    final last = DateTime(d.year, d.month + 2, 0).day;
-    final next = DateTime(d.year, d.month + 1, anchor > last ? last : anchor);
-    return change(date: next.toIso8601String().substring(0, 10));
+    final cycle = id.startsWith('plan-')
+        ? SubscriptionCycle.fromDetails(details)
+        : SubscriptionCycle(1, months: true);
+    if (cycle == null) {
+      throw const FormatException(
+        'Set a valid renewal cycle in Subscriptions first.',
+      );
+    }
+    return change(date: cycle.advance(date, anchor));
   }
 }
 

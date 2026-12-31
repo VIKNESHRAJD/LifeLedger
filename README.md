@@ -14,7 +14,7 @@ The primary target is Android. The project is maintained by [Vikneshraj D](https
 
 ## Project status
 
-The source currently declares **2.31.0+48 (CORTEX)** in [pubspec.yaml](pubspec.yaml). OPEN is a maintenance and release-readiness effort, not a separately published application version. Production signing and recovery validation are still required before a public binary release.
+The source currently declares **2.35.0+52** in [pubspec.yaml](pubspec.yaml). This development increment improves Midnight Glass, financial PDF and Excel presentation, debit and credit exports, settings shortcuts and profile/Academia controls. Responsive transport forms and vehicle records remain in place. The private account and subscription features remain in place. The 2.32.0 navigation, study access, transport and reporting improvements remain in place. A signed binary, physical-device acceptance and recovery review are required before public distribution.
 
 ## Screenshots
 
@@ -32,6 +32,8 @@ Library | Finance Studio | Dark appearance
 | --- | --- |
 | Today | Dashboard and daily review |
 | Money | Income, expenses, accounts, transfers, budgets, savings goals and recurring entries |
+| Private Accounts | Up to three manual bank snapshots with device biometrics, a separate passphrase and dedicated encrypted recovery |
+| Subscriptions | Recharge, fibre and OTT renewal plans with explicit day/month durations and CSV export |
 | Finance Studio | Cash flow, category totals, monthly comparisons and Excel exports |
 | Receipts | Image import, OCR suggestions, duplicate review and manual correction |
 | Atlas | Calendar and scheduling |

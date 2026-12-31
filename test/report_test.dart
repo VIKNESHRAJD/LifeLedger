@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
+import 'package:vikneshrajd/ledger_export.dart';
 import 'package:excel/excel.dart';
 import 'package:vikneshrajd/ledger_data.dart';
 import 'package:vikneshrajd/report_engine.dart';
@@ -99,4 +101,51 @@ void main() {
       TextCellValue(ref),
     );
   });
+  test('Both workbooks retain amount and append numeric debit and credit', () {
+    final rows = [e('2026-12-01', 1255), e('2026-12-02', 9001, income: true)];
+    final r = AnalyticsReport.build(rows, const ReportPeriod(2026, 12));
+    for (final sheet in [
+      Excel.decodeBytes(buildWorkbook(rows))['Transactions'],
+      Excel.decodeBytes(buildAnalyticsWorkbook(r))['Entries'],
+    ]) {
+      CellValue? at(String key) =>
+          sheet.cell(CellIndex.indexByString(key)).value;
+      expect(at('H1'), TextCellValue('Debit (INR)'));
+      expect(at('I1'), TextCellValue('Credit (INR)'));
+      for (var i = 2; i <= 3; i++) {
+        final income = at('D$i') == TextCellValue('Income');
+        final amount = income ? 90.01 : 12.55;
+        expect(at('E$i'), DoubleCellValue(amount));
+        expect(at('${income ? 'I' : 'H'}$i'), DoubleCellValue(amount));
+        expect(at('${income ? 'H' : 'I'}$i'), isNot(isA<DoubleCellValue>()));
+      }
+    }
+  });
+  testWidgets(
+    'PDF bridge passes integer amounts and separate comparison series',
+    (tester) async {
+      const channel = MethodChannel('lifeledger/report_pdf');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'generate');
+        final data = call.arguments as Map;
+        expect(data['income'], 9001);
+        expect(data['expense'], 1255);
+        expect(data['net'], 7746);
+        expect((data['buckets'] as List).first['expense'], 1255);
+        expect((data['categories'] as List).single['value'], 1255);
+        return Uint8List.fromList([37, 80, 68, 70]);
+      });
+      try {
+        final data = AnalyticsReport.build([
+          e('2026-12-01', 1255),
+          e('2026-12-02', 9001, income: true),
+        ], const ReportPeriod(2026, 12));
+        expect(await buildAnalyticsPdf(data), [37, 80, 68, 70]);
+      } finally {
+        messenger.setMockMethodCallHandler(channel, null);
+      }
+    },
+  );
 }

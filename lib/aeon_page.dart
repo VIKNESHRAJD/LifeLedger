@@ -470,7 +470,7 @@ class _AeonPageState extends State<AeonPage> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('A E O N'),
+        title: const Text('Activity insights'),
         actions: [
           IconButton(
             tooltip: 'Export report',
@@ -498,7 +498,7 @@ class _AeonPageState extends State<AeonPage> {
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.auto_awesome),
-                      title: const Text('ORACLE'),
+                      title: const Text('Weekly planner'),
                       subtitle: const Text('Adaptive weekly planning'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: loading || exporting

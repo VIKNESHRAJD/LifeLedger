@@ -16,8 +16,7 @@ import check_release
 import uat
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = '2.31.0'
-BUILD = '48'
+VERSION, BUILD = uat.VERSION.split('+')
 APK_NAME = f'LifeLedger-v{VERSION}.apk'
 
 

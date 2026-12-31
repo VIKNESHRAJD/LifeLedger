@@ -422,7 +422,7 @@ class _OraclePageState extends State<OraclePage> {
     final data = loading ? null : plan(DateTime.now());
     return Scaffold(
       appBar: AppBar(
-        title: const Text('O R A C L E'),
+        title: const Text('Weekly planner'),
         actions: [
           IconButton(
             tooltip: 'Refresh plan',
@@ -441,7 +441,7 @@ class _OraclePageState extends State<OraclePage> {
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.schedule),
-                      title: const Text('CHRONOS'),
+                      title: const Text('Adaptive planner'),
                       subtitle: const Text('Adaptive planning & routines'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: busy || loading

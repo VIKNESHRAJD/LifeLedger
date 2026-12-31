@@ -66,11 +66,11 @@ def plan(source):
     pub = required_text(source, "pubspec.yaml")
     lock = required_text(source, "pubspec.lock")
     package = re.search(r"(?m)^name:\s*([a-z][a-z0-9_]*)\s*$", pub)
-    version = re.search(r"(?m)^version:\s*(2\.31\.0\+\d+)\s*$", pub)
+    version = re.search(r"(?m)^version:\s*(\d+\.\d+\.\d+\+[1-9]\d*)\s*$", pub)
     note = re.search(r'(?m)^lifeledger_release_note:[ \t]*("[^\r\n]*")[ \t]*$', pub)
     sdk = re.search(r"(?m)^  sdk:[ \t]*([^\r\n]+)$", pub)
     if not package or package[1] != "vikneshrajd" or not version or not note or not sdk:
-        raise ValueError("Expected a LifeLedger 2.31.0 source checkout with release metadata.")
+        raise ValueError("Expected a LifeLedger source checkout with valid release metadata.")
     if not (source / "docs/OPEN-PHASE11.md").is_file():
         raise ValueError("Apply and validate Phase 11 first.")
     templates = HERE / "templates"

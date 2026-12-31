@@ -16,14 +16,14 @@ class ReleaseCandidateTests(unittest.TestCase):
     def test_verify_synthetic_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
             apk=Path(tmp)/'test.apk'; apk.write_bytes(b'synthetic, not APK')
-            with patch.object(rc,'run_text',side_effect=[SIG,XML,'2.31.0','48']):
+            with patch.object(rc,'run_text',side_effect=[SIG,XML,rc.VERSION,rc.BUILD]):
                 result=rc.verify_apk(apk,CERT)
             self.assertEqual(result['apk_sha256'],uat.sha256(apk))
 
     def test_reject_wrong_signer_or_version(self):
         with tempfile.TemporaryDirectory() as tmp:
             apk=Path(tmp)/'test.apk'; apk.write_bytes(b'synthetic')
-            for outputs in ([SIG,XML,'2.30.0'],[SIG,XML,'2.31.0','47'],
+            for outputs in ([SIG,XML,'0.0.0'],[SIG,XML,rc.VERSION,str(int(rc.BUILD)-1)],
                             [SIG.replace(CERT,HASH),XML],
                             [SIG.replace('Test Synthetic','Android Debug'),XML]):
                 with self.subTest(outputs=outputs):

@@ -2,9 +2,46 @@
 
 This is the version index for LifeLedger. The original per-version notes remain in the repository. Entries describe development changes, not proof of publication or successful device testing.
 
-## Development after the current GitHub baseline
+## Development releases
 
-The reviewed GitHub main branch contains 2.27.0+43. The following later source packages were available for review. They are not yet confirmed as published in this repository.
+### 2.35.0 — Build 52
+
+- Deeper Midnight Glass blue surfaces and outlines; existing light mode remains available.
+- Summary PDF comparison bars, eight category colours and category percentages; Excel debit and credit columns and distinct transaction colours.
+- Separate PDF/Excel, full ledger Excel and CSV shortcuts; consistent CSV line endings.
+- Clearly labelled optional profiles and Academia security controls. Existing encrypted archives, passphrase requirements and signing identity remain unchanged.
+- Desktop generator and regression tests; physical device acceptance remains required.
+
+### 2.34.0 — Build 51
+
+- Responsive Transport dashboard and scrollable, grouped Bus and Train editors.
+- Vehicle profiles, fuel/charging records, optional distance and efficiency, maintenance and dated reminders.
+- Calendar date and type filtering, upcoming agenda, edit/reuse/completion controls and explicit deletion.
+- Integer-paise transport totals by month and vehicle, and CSV export with spreadsheet formula escaping.
+- Existing ride records remain in Organiser; no database migration or automatic ledger posting. See [device acceptance addendum](docs/uat/V2.34-ADDENDUM.md).
+
+### 2.33.0 — Build 50
+
+- Private account cards, due-date selection, explicit removal and validated integer-paise records.
+- Separate encrypted private account export, verification and confirmed restore. The existing book format is retained.
+- Dedicated subscription workspace for mobile recharge, fibre and OTT plans, with provider selection, day/month renewal cycles, due filters and CSV export.
+- Explicit renewal confirmation with month-end anchors; existing one-time subscription bills remain unchanged until edited.
+
+The ordinary ledger and receipt storage are unchanged. Private account backups remain separate from complete recovery. Subscription renewals are planning records, not automatic payments. See [device acceptance addendum](docs/uat/V2.33-ADDENDUM.md).
+
+### 2.32.0 — Build 49
+
+- Home navigation and direct Academia access.
+- Simpler planner labels, a second optional profile card and a security shortcut.
+- Local travel and subscription plans integrated with the Organiser agenda.
+- Private account snapshots with a separate passphrase and device biometrics.
+- Midnight glass appearance and updated financial export layouts.
+
+Private account snapshots have no backup/recovery integration yet. Profiles share the ledger. Subscription records do not automatically renew. Release signing and acceptance remain separate steps.
+
+### Previous source history
+
+The 2.31.0+48 baseline is commit `2378a81`. The following entries describe development history.
 
 | Version | Changes |
 | --- | --- |

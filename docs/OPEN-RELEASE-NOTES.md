@@ -1,4 +1,4 @@
-# LifeLedger 2.31.0 (CORTEX) — release notes draft
+# LifeLedger 2.35.0 — release notes draft
 
 LifeLedger is a local-first Flutter application for personal finance, planning,
 notes, academic organisation and optional wellness tracking. CORTEX adds
@@ -14,6 +14,41 @@ recovery and privacy improvements, and release validation.
 - Chronos adaptive planning, Cortex local analysis and selected encrypted
   archive/exchange tools including Aegis and Continuum.
 - Light and dark themes, customizable palettes and glass-style surfaces.
+
+## Changes in 2.35.0
+
+- Midnight Glass improves blue surfaces and outlines while keeping dark canvas black.
+- PDF summary comparison bars use a common scale; categories show coloured bars and percentages.
+- Excel preserves numeric values and existing columns; debit and credit are appended. CSV retains separate columns with consistent CRLF records.
+- Settings groups export shortcuts and labels optional profiles; Academia security settings are accessible while locked, without opening private records.
+- Acceptance on physical Android devices is still required. Native desktop build and runtime acceptance are separate.
+
+## Retained from 2.34.0
+
+- Grouped, accessible transportation forms with vehicle-linked fuel and maintenance logs.
+- Calendar filters, upcoming agenda, monthly cost summaries and private local CSV export.
+- Existing Organiser records stay in place. Costs represent recorded/planned transport amounts, not bank or ledger transactions; no live transit feed or dedicated notifications.
+- Physical-device acceptance is required; see the [2.34 acceptance addendum](uat/V2.34-ADDENDUM.md).
+
+## Retained from 2.33.0
+
+- Private account snapshot editing, removal, date selection and separate encrypted backup verification and restore.
+- A dedicated subscription workspace with mobile/fibre providers, OTT names, day/month renewal cycles and CSV export.
+- Explicit renewal confirmation; existing one-time bills remain unchanged until edited. No payment is recorded by renewal.
+
+## Retained from 2.32.0
+
+- Direct Academia access, Home navigation and clearer planner labels.
+- Optional second profile card sharing the existing ledger.
+- Private account snapshots, separate from the main ledger totals.
+- Travel and subscription records stored alongside Organiser records.
+- Midnight glass palette and updated PDF, Excel and CSV presentation.
+
+The private account book uses a separate passphrase and platform biometrics.
+It has a dedicated encrypted archive export, verification and restore workflow. Its data is not included in the complete backup workflow. Other enrolled biometric modalities may be accepted by Android. Profiles do not
+isolate their data. Travel reminders and subscription renewals are dated
+agenda items, without automatic billing or dedicated notification scheduling.
+The new behaviour requires physical-device acceptance and recovery review; see the [2.33 acceptance addendum](uat/V2.33-ADDENDUM.md).
 
 ## Distribution scope
 

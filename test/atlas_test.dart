@@ -86,4 +86,25 @@ void main() {
     expect(jade.scaffoldBackgroundColor, Colors.black);
     expect(jade.colorScheme.error, base.colorScheme.error);
   });
+  test('Midnight glass has distinct blue elevated surfaces and readable foreground', () {
+    const choice = AtlasStyle(palette: 'Midnight glass');
+    final dark = AtlasAppearance.apply(
+      ThemeData(brightness: Brightness.dark),
+      true,
+      choice,
+    );
+    final light = AtlasAppearance.apply(
+      ThemeData(brightness: Brightness.light),
+      false,
+      choice,
+    );
+    expect(dark.scaffoldBackgroundColor, Colors.black);
+    expect(dark.colorScheme.surfaceContainerHighest, const Color(0xFF192B46));
+    expect(dark.colorScheme.outlineVariant, const Color(0xFF304B72));
+    expect(light.scaffoldBackgroundColor, const Color(0xFFF5F5F7));
+    final fg = dark.colorScheme.onSurface.computeLuminance();
+    final bg = dark.colorScheme.surfaceContainerHighest.computeLuminance();
+    expect((fg + .05) / (bg + .05), greaterThan(4.5));
+    expect(AtlasStyle.decode(choice.encode()).palette, choice.palette);
+  });
 }

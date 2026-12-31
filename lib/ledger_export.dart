@@ -32,10 +32,10 @@ Uint8List buildWorkbook(
   final cats = book['Categories'];
   book.delete('Sheet1');
   book.setDefaultSheet('Dashboard');
-  final navy = ExcelColor.fromHexString('#202D3A'),
-      cream = ExcelColor.fromHexString('#F4F0E7'),
-      teal = ExcelColor.fromHexString('#C8E8D8'),
-      coral = ExcelColor.fromHexString('#F8D5C7'),
+  final navy = ExcelColor.fromHexString('#10274A'),
+      cream = ExcelColor.fromHexString('#F0F5FC'),
+      teal = ExcelColor.fromHexString('#B9F3E7'),
+      coral = ExcelColor.fromHexString('#FFD6BF'),
       purple = ExcelColor.fromHexString('#DCD6F6');
   void put(
     Sheet s,
@@ -79,16 +79,27 @@ Uint8List buildWorkbook(
   }
 
   final t = Totals.of(entries);
-  header(summary, 0, ['LIFELEDGER / REPORT', 'INR', 'Period']);
+  final peak = t.income > t.expense ? t.income : t.expense;
+  TextCellValue comparison(int amount) => TextCellValue(
+    List.filled(peak == 0 ? 0 : (amount / peak * 20).round(), '■').join(),
+  );
+  header(summary, 0, [
+    'LIFELEDGER / REPORT',
+    'INR',
+    'Period',
+    'Comparison (20 blocks)',
+  ]);
   row(summary, 1, [
     TextCellValue('Income'),
     DoubleCellValue(t.income / 100),
     TextCellValue(period),
+    comparison(t.income),
   ], fill: teal);
   row(summary, 2, [
     TextCellValue('Expenses'),
     DoubleCellValue(t.expense / 100),
     TextCellValue(period),
+    comparison(t.expense),
   ], fill: coral);
   row(summary, 3, [
     TextCellValue('Net cash flow'),
@@ -117,7 +128,7 @@ Uint8List buildWorkbook(
       DoubleCellValue(e.value / 100),
       TextCellValue('${(share * 100).toStringAsFixed(1)}%'),
       TextCellValue(List.filled(blocks, '■').join()),
-    ], fill: purple);
+    ], fill: ri.isEven ? purple : cream);
   }
   if (byCat.isEmpty) row(summary, ri, [TextCellValue('No expenses recorded')]);
   header(tx, 0, [
@@ -128,6 +139,8 @@ Uint8List buildWorkbook(
     'Amount (INR)',
     'Account',
     'Receipt reference',
+    'Debit (INR)',
+    'Credit (INR)',
   ]);
   tx.setColumnWidth(1, 38);
   for (var i = 0; i < entries.length; i++) {
@@ -144,6 +157,8 @@ Uint8List buildWorkbook(
             : snapshot.accounts.firstWhere((a) => a.id == e.accountId).name,
       ),
       TextCellValue(e.receiptRef ?? ''),
+      if (e.income) TextCellValue('') else DoubleCellValue(e.paise / 100),
+      if (e.income) DoubleCellValue(e.paise / 100) else TextCellValue(''),
     ], fill: e.income ? teal : coral);
   }
   header(months, 0, ['Month', 'Income (INR)', 'Expense (INR)', 'Net (INR)']);

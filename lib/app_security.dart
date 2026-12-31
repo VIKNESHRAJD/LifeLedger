@@ -41,7 +41,7 @@ class AppLockGuard {
       generation == _generation && !expired(now);
 }
 
-Future<bool> authenticateDevice() async {
+Future<bool> authenticateDevice({bool biometricOnly = false}) async {
   final auth = LocalAuthentication();
   try {
     if (!await auth.isDeviceSupported() && !await auth.canCheckBiometrics) {
@@ -49,7 +49,7 @@ Future<bool> authenticateDevice() async {
     }
     return await auth.authenticate(
       localizedReason: 'Unlock your private LifeLedger records',
-      biometricOnly: false,
+      biometricOnly: biometricOnly,
     );
   } catch (_) {
     return false;

@@ -80,4 +80,25 @@ void main() {
         b = t.scaffoldBackgroundColor.computeLuminance();
     expect((b + .05) / (a + .05), greaterThanOrEqualTo(4.5));
   });
+  test('Clearing secondary profile does not modify primary profile', () async {
+    final dir = await Directory.systemTemp.createTemp('two-profiles-');
+    try {
+      final primary = BloomProfileStore(
+        File('${dir.path}/bloom-profile-v1.json'),
+      );
+      final secondary = BloomProfileStore(
+        File('${dir.path}/bloom-profile-v1-secondary.json'),
+      );
+      await primary.save(
+        const BloomProfile(name: 'Primary', nickname: 'First'),
+      );
+      await secondary.save(const BloomProfile(name: 'Secondary'));
+      expect((await secondary.read()).greetingName, 'Secondary');
+      await secondary.clear();
+      expect((await secondary.read()).name, isEmpty);
+      expect((await primary.read()).greetingName, 'First');
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
 }

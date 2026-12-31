@@ -1,4 +1,4 @@
-import 'ledger_data.dart';
+import 'ledger_models.dart';
 
 class StudioRange {
   final DateTime start, end;
@@ -53,18 +53,21 @@ String studioCsvCell(String value) {
 }
 
 String studioCsv(Iterable<Entry> entries, Map<String, String> names) {
-  final out = StringBuffer('Date,Type,Title,Category,Account,Amount INR\r\n');
+  final out = StringBuffer(
+    'Date,Type,Title,Category,Account,Amount INR,Debit INR,Credit INR\r\n',
+  );
   for (final e in entries) {
-    out.writeln(
-      [
-        studioCsvCell(e.date),
-        e.income ? 'Income' : 'Expense',
-        studioCsvCell(e.title),
-        studioCsvCell(e.category),
-        studioCsvCell(names[e.accountId] ?? e.accountId),
-        studioDecimal(e.paise),
-      ].join(','),
-    );
+    out.writeAll([
+      studioCsvCell(e.date),
+      e.income ? 'Income' : 'Expense',
+      studioCsvCell(e.title),
+      studioCsvCell(e.category),
+      studioCsvCell(names[e.accountId] ?? e.accountId),
+      studioDecimal(e.paise),
+      e.income ? '' : studioDecimal(e.paise),
+      e.income ? studioDecimal(e.paise) : '',
+    ], ',');
+    out.write('\r\n');
   }
   return out.toString();
 }

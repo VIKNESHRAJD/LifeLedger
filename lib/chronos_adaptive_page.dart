@@ -667,7 +667,7 @@ class _ChronosAdaptivePageState extends State<ChronosAdaptivePage> {
     final p = d == null || c == null ? null : plan(d, c, now);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('C H R O N O S'),
+        title: const Text('Adaptive planner'),
         actions: [
           IconButton(
             tooltip: 'Refresh planner',

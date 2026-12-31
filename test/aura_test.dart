@@ -130,7 +130,7 @@ void main() {
     },
   );
   test('all 36 palettes persist and retain a true black canvas', () {
-    expect(AtlasStyle.palettes.length, 36);
+    expect(AtlasStyle.palettes.length, 37);
     final base = ThemeData(useMaterial3: true, brightness: Brightness.dark);
     for (final name in AtlasStyle.palettes.keys) {
       final style = AtlasStyle(palette: name);
