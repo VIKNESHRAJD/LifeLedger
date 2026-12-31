@@ -5,6 +5,7 @@ import 'ledger_data.dart';
 import 'ledger_export.dart';
 import 'organiser_export.dart';
 import 'nocturne_theme.dart';
+import 'subscriptions_page.dart';
 
 const _mint = Color(0xFFC8E8D8),
     _coral = Color(0xFFF8D5C7),
@@ -96,6 +97,18 @@ class _OrganiserPageState extends State<OrganiserPage> {
     if (busy) {
       return;
     }
+    if (old != null &&
+        old.id.startsWith('plan-') &&
+        ['Bill', 'Subscription'].contains(old.kind)) {
+      final value = await Navigator.push<OrganiserItem>(
+        context,
+        MaterialPageRoute(builder: (_) => SubscriptionEditor.fromRecord(old)),
+      );
+      if (value != null && mounted) {
+        await _guard(() => widget.store.saveOrganiser(value));
+      }
+      return;
+    }
     final value = await showModalBottomSheet<OrganiserItem>(
       context: context,
       isScrollControlled: true,
@@ -150,7 +163,9 @@ class _OrganiserPageState extends State<OrganiserPage> {
     if (item.kind == 'Subscription') {
       if (!await _confirm(
         'Confirm renewal?',
-        'This advances the next due date by one month. It does not create a financial transaction.',
+        item.id.startsWith('plan-')
+            ? 'This advances the due date by the saved subscription cycle. It does not create a financial transaction.'
+            : 'This advances the next due date by one month. It does not create a financial transaction.',
       )) {
         return;
       }
@@ -749,8 +764,10 @@ class _OrganiserEditorState extends State<_OrganiserEditor> {
                 ],
               ),
             if (kind == 'Subscription')
-              const Text(
-                'Monthly renewal. Confirm each due occurrence to advance the date; no automatic expense is created.',
+              Text(
+                widget.old?.id.startsWith('plan-') == true
+                    ? 'Manage the duration in Subscriptions. Confirm each due occurrence to advance the date.'
+                    : 'Monthly renewal. Confirm each due occurrence to advance the date; no automatic expense is created.',
               ),
             const SizedBox(height: 16),
             FilledButton(

@@ -14,7 +14,7 @@ The primary target is Android. The project is maintained by [Vikneshraj D](https
 
 ## Project status
 
-The source currently declares **2.32.0+49** in [pubspec.yaml](pubspec.yaml). This development increment follows CORTEX and adds navigation, study access, transport planning, subscription records, private account snapshots and report improvements. A signed binary, physical-device acceptance and recovery review are required before public distribution.
+The source currently declares **2.33.0+50** in [pubspec.yaml](pubspec.yaml). This development increment adds encrypted private account export, verification and recovery, and explicit subscription renewal cycles. The 2.32.0 navigation, study access, transport and reporting improvements remain in place. A signed binary, physical-device acceptance and recovery review are required before public distribution.
 
 ## Screenshots
 
@@ -32,6 +32,8 @@ Library | Finance Studio | Dark appearance
 | --- | --- |
 | Today | Dashboard and daily review |
 | Money | Income, expenses, accounts, transfers, budgets, savings goals and recurring entries |
+| Private Accounts | Up to three manual bank snapshots with device biometrics, a separate passphrase and dedicated encrypted recovery |
+| Subscriptions | Recharge, fibre and OTT renewal plans with explicit day/month durations and CSV export |
 | Finance Studio | Cash flow, category totals, monthly comparisons and Excel exports |
 | Receipts | Image import, OCR suggestions, duplicate review and manual correction |
 | Atlas | Calendar and scheduling |

@@ -4,6 +4,15 @@ This is the version index for LifeLedger. The original per-version notes remain 
 
 ## Development releases
 
+### 2.33.0 — Build 50
+
+- Private account cards, due-date selection, explicit removal and validated integer-paise records.
+- Separate encrypted private account export, verification and confirmed restore. The existing book format is retained.
+- Dedicated subscription workspace for mobile recharge, fibre and OTT plans, with provider selection, day/month renewal cycles, due filters and CSV export.
+- Explicit renewal confirmation with month-end anchors; existing one-time subscription bills remain unchanged until edited.
+
+The ordinary ledger and receipt storage are unchanged. Private account backups remain separate from complete recovery. Subscription renewals are planning records, not automatic payments. See [device acceptance addendum](docs/uat/V2.33-ADDENDUM.md).
+
 ### 2.32.0 — Build 49
 
 - Home navigation and direct Academia access.

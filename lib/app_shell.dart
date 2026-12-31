@@ -387,10 +387,14 @@ class _LedgerShellState extends State<LedgerShell> {
                                     onTap: () => Navigator.push(
                                       context,
                                       MaterialPageRoute<void>(
-                                        builder: (_) => PlansPage(
-                                          store: widget.store,
-                                          travel: travel,
-                                        ),
+                                        builder: (_) => travel
+                                            ? PlansPage(
+                                                store: widget.store,
+                                                travel: true,
+                                              )
+                                            : SubscriptionsPage(
+                                                store: widget.store,
+                                              ),
                                       ),
                                     ),
                                   ),
@@ -830,6 +834,25 @@ class _LedgerShellState extends State<LedgerShell> {
   }
 
   List<Widget> settings() => [
+    ListTile(
+      leading: const Icon(Icons.account_balance_outlined),
+      title: const Text('Private account backup'),
+      subtitle: const Text(
+        'Authenticate to export or restore encrypted records',
+      ),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const AccountBook())),
+    ),
+    ListTile(
+      leading: const Icon(Icons.subscriptions_outlined),
+      title: const Text('Subscriptions'),
+      subtitle: const Text('Manage renewals or export CSV'),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => SubscriptionsPage(store: widget.store),
+        ),
+      ),
+    ),
     BloomProfileCard(fallbackName: widget.store.personalisation.name),
     const Text('Second profile · Shares this device ledger and settings'),
     const BloomProfileCard(fallbackName: '', second: true),

@@ -214,7 +214,7 @@ class _CompletePageState extends State<CompletePage> {
             label: const Text('Restore complete backup'),
           ),
           const Text(
-            'Choose a local folder or Google Drive in the Android file picker. Maximum receipt images: 8 MiB per bundle; total plaintext: 14 MiB. For larger collections use separate receipt exports. Legacy encrypted documents are not included.',
+            'Choose a local folder or Google Drive in the Android file picker. Maximum receipt images: 8 MiB per bundle; total plaintext: 14 MiB. For larger collections use separate receipt exports. Legacy encrypted documents and private Accounts are not included. Export the encrypted Accounts backup separately.',
           ),
           const Divider(height: 32),
           Text('Daily review', style: Theme.of(context).textTheme.titleLarge),
