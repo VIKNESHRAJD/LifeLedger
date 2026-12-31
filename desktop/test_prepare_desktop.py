@@ -41,7 +41,7 @@ class GeneratorTests(unittest.TestCase):
             locked_version(hosted.replace("hosted", "path"), "demo")
 
     def test_version_generation_accepts_real_release_versions(self):
-        for version in ("2.33.0+50", "2.34.0+51", "2.35.0+52"):
+        for version in ("2.33.0+50", "2.34.0+51", "2.35.0+52", "2.36.0+53"):
             def read(source, name):
                 value = required_text(source, name)
                 return re.sub(r"(?m)^version:.*$", "version: " + version, value) if name == "pubspec.yaml" else value

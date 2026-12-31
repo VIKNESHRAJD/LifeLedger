@@ -1,4 +1,4 @@
-# LifeLedger 2.35.0 — release notes draft
+# LifeLedger 2.36.0 — release notes draft
 
 LifeLedger is a local-first Flutter application for personal finance, planning,
 notes, academic organisation and optional wellness tracking. CORTEX adds
@@ -15,7 +15,13 @@ recovery and privacy improvements, and release validation.
   archive/exchange tools including Aegis and Continuum.
 - Light and dark themes, customizable palettes and glass-style surfaces.
 
-## Changes in 2.35.0
+## Changes in 2.36.0
+
+- Independent Transportation appearance menu: Follow LifeLedger, Sky Blue Glass and Starry Night Blue.
+- Blue glass-style dashboard and matching forms with static stars in dark mode, solid high-contrast fallback and local preference persistence.
+- No transport data migration or change to fares, vehicle records, reminders or exports.
+
+## Retained from 2.35.0
 
 - Midnight Glass improves blue surfaces and outlines while keeping dark canvas black.
 - PDF summary comparison bars use a common scale; categories show coloured bars and percentages.

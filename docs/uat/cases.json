@@ -7,7 +7,7 @@
     "area": "Installation",
     "independent": true,
     "steps": "Install a fresh candidate on a spare physical Android device or separate test profile; open without login.",
-    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.35.0."
+    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.36.0."
   },
   {
     "id": "AND-02",
@@ -397,7 +397,7 @@
     "area": "Version",
     "independent": true,
     "steps": "Open About and scan top-level screens for version labels.",
-    "expected": "Version shown in About as v2.35.0 format with release note; no inconsistent versions elsewhere."
+    "expected": "Version shown in About as v2.36.0 format with release note; no inconsistent versions elsewhere."
   },
   {
     "id": "AND-41",
@@ -617,5 +617,25 @@
     "independent": true,
     "steps": "Open locked security settings; attempt canceled biometrics, wrong passphrase, then correct authentication; background over one minute.",
     "expected": "No bypass or disclosure; correct encrypted records recover and background relocks."
+  },
+  {
+    "id": "TRN-36-01",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Transportation appearance",
+    "independent": true,
+    "steps": "Open Transport palette switcher; choose Sky Blue Glass, then Starry Night Blue, then Follow LifeLedger. Restart with an explicit mode and open Bus and Train forms.",
+    "expected": "Selected blue mode persists independently; forms and controls match; no changes to transport records or main app palette."
+  },
+  {
+    "id": "TRN-36-02",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Transport accessibility",
+    "independent": false,
+    "steps": "Open existing vehicle, fuel and maintenance records in both modes with larger text and high contrast enabled.",
+    "expected": "Readable solid panels in high contrast; no clipping, no record changes on cancel; existing forms remain usable."
   }
 ]

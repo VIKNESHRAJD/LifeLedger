@@ -47,8 +47,8 @@ class GateTests(unittest.TestCase):
 
     def test_catalog_and_financial_fixture(self):
         cases = catalog()
-        self.assertEqual(len(cases), 61)
-        self.assertEqual(sum(c['independent'] for c in cases), 23)
+        self.assertEqual(len(cases), 63)
+        self.assertEqual(sum(c['independent'] for c in cases), 24)
         f = read_json(ROOT / 'docs/uat/finance-fixture.json')
         income = sum(e['paise'] for e in f['entries'] if e['income'])
         expense = sum(e['paise'] for e in f['entries'] if not e['income'])
