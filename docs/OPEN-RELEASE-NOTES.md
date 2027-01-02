@@ -1,4 +1,4 @@
-# LifeLedger 2.37.0 — release notes draft
+# LifeLedger 2.38.0 — release notes draft
 
 LifeLedger is a local-first Flutter application for personal finance, planning,
 notes, academic organisation and optional wellness tracking. CORTEX adds
@@ -15,7 +15,14 @@ recovery and privacy improvements, and release validation.
   archive/exchange tools including Aegis and Continuum.
 - Light and dark themes, customizable palettes and glass-style surfaces.
 
-## Changes in 2.37.0
+## Changes in 2.38.0
+
+- Harmony interface: consistent section headings, inset menu rows, icon sizes, spacing and wider-screen content bounds across the five main destinations.
+- You: profiles, preferences, money and services, privacy, backup and recovery, and information. CSV/PDF/Excel are grouped without duplicating the ledger Excel action.
+- Money: accessible accounts and reports group, monthly summary and responsive amount placement; feature finder, Library, Plan and Transport use aligned layouts.
+- Original light/dark, glass, security, financial storage, and TinyASR settings remain unchanged. Device acceptance is pending; see [Harmony interface](HARMONY-INTERFACE.md).
+
+## Retained from 2.37.0
 
 - Voice Intelligence: English and Tamil dictation with optional local model downloads, foreground-only recording and editable results.
 - Auto uses one recognised language per recording. Spoken numbers and code-switching require manual review.

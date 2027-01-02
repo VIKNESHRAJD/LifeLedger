@@ -24,11 +24,8 @@ class OpenHeading extends StatelessWidget {
     header: true,
     child: Text(
       label,
-      style: const TextStyle(
-        fontSize: 32,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -1.1,
-      ),
+      style: Theme.of(context).textTheme.headlineLarge
+          ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -1.1),
     ),
   );
 }

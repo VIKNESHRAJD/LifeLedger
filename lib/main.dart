@@ -5,6 +5,7 @@ import 'account_book.dart';
 import 'travel_plans.dart';
 import 'prism_style.dart';
 import 'open_accessibility.dart';
+import 'harmony_ui.dart';
 
 import 'dart:convert';
 import 'dart:math' as math;

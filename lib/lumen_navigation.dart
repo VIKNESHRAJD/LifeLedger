@@ -18,6 +18,7 @@ import 'organiser_page.dart';
 import 'rhythm_page.dart';
 import 'scholar_page.dart';
 import 'synapse_page.dart';
+import 'harmony_ui.dart';
 
 IconData lumenIcon(LumenId id) => switch (id) {
   LumenId.organiser => PrismAppearance.icon(
@@ -229,13 +230,11 @@ class _LumenFinderState extends State<LumenFinder> {
                       separatorBuilder: (_, _) => const SizedBox(height: 6),
                       itemBuilder: (context, index) {
                         final m = modules[index];
-                        return Card(
-                          margin: EdgeInsets.zero,
-                          child: ListTile(
-                            leading: Icon(lumenIcon(m.id), color: s.primary),
-                            title: Text(m.title),
-                            subtitle: Text('${m.group} · ${m.description}'),
-                            trailing: const Icon(Icons.chevron_right),
+                        return HarmonySurface(
+                          child: HarmonyMenuRow(
+                            icon: lumenIcon(m.id),
+                            title: m.title,
+                            subtitle: '${m.group} · ${m.description}',
                             onTap: () => Navigator.pop(context, m.id),
                           ),
                         );
@@ -256,63 +255,14 @@ class LumenModuleCard extends StatelessWidget {
   final VoidCallback onTap;
   const LumenModuleCard({super.key, required this.module, required this.onTap});
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context), s = theme.colorScheme;
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 78),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: s.primaryContainer,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Icon(
-                    lumenIcon(module.id),
-                    color: s.onPrimaryContainer,
-                    size: 23,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        module.title,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        module.description,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: s.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Icon(Icons.chevron_right, color: s.onSurfaceVariant, size: 18),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => HarmonySurface(
+    child: HarmonyMenuRow(
+      icon: lumenIcon(module.id),
+      title: module.title,
+      subtitle: module.description,
+      onTap: onTap,
+    ),
+  );
 }
 
 class LumenModuleGroup extends StatelessWidget {
@@ -324,19 +274,43 @@ class LumenModuleGroup extends StatelessWidget {
     builder: (context, box) {
       final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
       final cols = lumenColumns(box.maxWidth, scale);
-      final width = (box.maxWidth - 12 * (cols - 1)) / cols;
-      return Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final id in ids)
-            SizedBox(
-              width: width,
-              child: LumenModuleCard(
-                module: lumenModule(id),
+      if (cols == 1) {
+        return HarmonySection(
+          rows: [
+            for (final id in ids)
+              HarmonyMenuRow(
+                icon: lumenIcon(id),
+                title: lumenModule(id).title,
+                subtitle: lumenModule(id).description,
                 onTap: () => openLumenModule(context, store, id),
               ),
+          ],
+        );
+      }
+      return Column(
+        children: [
+          for (var i = 0; i < ids.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: 12),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + 2; j++) ...[
+                    if (j > i) const SizedBox(width: 12),
+                    Expanded(
+                      child: j < ids.length
+                          ? LumenModuleCard(
+                              module: lumenModule(ids[j]),
+                              onTap: () =>
+                                  openLumenModule(context, store, ids[j]),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                ],
+              ),
             ),
+          ],
         ],
       );
     },

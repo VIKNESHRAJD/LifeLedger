@@ -7,7 +7,7 @@
     "area": "Installation",
     "independent": true,
     "steps": "Install a fresh candidate on a spare physical Android device or separate test profile; open without login.",
-    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.37.0."
+    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.38.0."
   },
   {
     "id": "AND-02",
@@ -397,7 +397,7 @@
     "area": "Version",
     "independent": true,
     "steps": "Open About and scan top-level screens for version labels.",
-    "expected": "Version shown in About as v2.37.0 format with release note; no inconsistent versions elsewhere."
+    "expected": "Version shown in About as v2.38.0 format with release note; no inconsistent versions elsewhere."
   },
   {
     "id": "AND-41",
@@ -697,5 +697,55 @@
     "independent": true,
     "steps": "Upgrade a fictional-data production-signed test install; perform 30-second clips in light and dark modes with large text. Measure download size, latency, storage and observed stability on both physical devices.",
     "expected": "Records and signing identity retained; no crash/ANR or audio file created by the voice feature; note actual timings and limitations."
+  },
+  {
+    "id": "UI-38-01",
+    "platforms": [
+      "Android"
+    ],
+    "area": "You menu alignment",
+    "independent": true,
+    "steps": "Upgrade a fictional-data installation; open You in light, dark and Midnight Glass at normal and enlarged system text. Scroll through all groups and both profiles.",
+    "expected": "Consistent icon/text columns; no overlap or clipped rows; all profile, preference, voice, account, subscription, receipt, export, security, backup and About destinations reachable; no visible version outside About."
+  },
+  {
+    "id": "UI-38-02",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Main navigation",
+    "independent": true,
+    "steps": "Use all five destinations, search, Academia, Plan Transport, Money tools, Home brand and Android Back on both phones. Repeat using Tamil UI and enlarged text.",
+    "expected": "Each route opens the existing feature once; Back from a secondary tab returns Home; no dock clipping; accessible labels remain available."
+  },
+  {
+    "id": "UI-38-03",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Ledger and dense amounts",
+    "independent": true,
+    "steps": "Use fictional long titles, large valid debit and credit amounts, and different widths/text scales. Search, filter, edit, cancel, delete and compare monthly figures and masked Finance Studio previews.",
+    "expected": "Full amounts remain readable with no overlap; exact paise, filtering, edit/delete and privacy masking unchanged."
+  },
+  {
+    "id": "UI-38-04",
+    "platforms": [
+      "Android"
+    ],
+    "area": "You security and exports",
+    "independent": true,
+    "steps": "Open all three export options and cancel; toggle device authentication and cancel authentication; verify backup, restore, private accounts and Selene gates using fictional data.",
+    "expected": "No unintended writes or bypass, warnings and existing gates retained, existing records intact."
+  },
+  {
+    "id": "UI-38-05",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Transport and voice layout",
+    "independent": false,
+    "steps": "Open both transport palettes and all record types at normal and large text. Open Voice Intelligence, download a pack and record/cancel or transcribe a fictional clip.",
+    "expected": "Aligned controls, no clipping, transport-specific styles retained and voice still requires explicit ledger review."
   }
 ]

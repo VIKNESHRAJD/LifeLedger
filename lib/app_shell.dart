@@ -254,6 +254,8 @@ class _LedgerShellState extends State<LedgerShell> {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final dockWidth = math.min(640.0, MediaQuery.sizeOf(context).width - 24);
     final titles = [
       'Home',
       'Money',
@@ -269,7 +271,7 @@ class _LedgerShellState extends State<LedgerShell> {
         }
       },
       child: Scaffold(
-        extendBody: true,
+        extendBody: false,
         appBar: AppBar(
           toolbarHeight: 56,
           backgroundColor: Colors.transparent,
@@ -307,42 +309,6 @@ class _LedgerShellState extends State<LedgerShell> {
                   ? null
                   : () => openLumenFinder(context, widget.store),
             ),
-            if (tab == 1)
-              IconButton(
-                tooltip: 'Accounts',
-                icon: const Icon(Icons.account_balance_outlined),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const AccountBook()),
-                ),
-              ),
-            if (tab == 1)
-              IconButton(
-                tooltip: 'Finance studio',
-                icon: const Icon(Icons.receipt_long_outlined),
-                onPressed: busy
-                    ? null
-                    : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              FinanceStudioPage(store: widget.store),
-                        ),
-                      ),
-              ),
-            if (tab == 1)
-              IconButton(
-                tooltip: tr(context, 'Reports'),
-                icon: const Icon(Icons.bar_chart_rounded),
-                onPressed: busy
-                    ? null
-                    : () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => NexusDetailPage(
-                            title: tr(context, 'Reports'),
-                            children: insights(),
-                          ),
-                        ),
-                      ),
-              ),
           ],
         ),
         body: DecoratedBox(
@@ -363,78 +329,44 @@ class _LedgerShellState extends State<LedgerShell> {
           ),
           child: SafeArea(
             top: false,
+            bottom: false,
             child: Column(
               children: [
                 if (busy) const LinearProgressIndicator(minHeight: 2),
                 Expanded(
-                  child: tab == 1
-                      ? ledgerScroll(titles[tab])
-                      : ListView(
-                          key: PageStorageKey(tab),
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
-                          keyboardDismissBehavior:
-                              ScrollViewKeyboardDismissBehavior.onDrag,
-                          children: [
-                            if (tab != 0) OpenHeading(titles[tab]),
-                            const SizedBox(height: 16),
-                            if (tab == 0) ...home(),
-                            if (tab == 2) NexusLibraryHub(store: widget.store),
-                            if (tab == 3) ...[
-                              NexusPlanHub(store: widget.store),
-                              for (final travel in [true, false])
-                                Card(
-                                  child: ListTile(
-                                    leading: Icon(
-                                      travel
-                                          ? Icons.directions_bus
-                                          : Icons.subscriptions,
-                                    ),
-                                    title: Text(
-                                      travel ? "Transport" : "Subscriptions",
-                                    ),
-                                    onTap: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => travel
-                                            ? PlansPage(
-                                                store: widget.store,
-                                                travel: true,
-                                              )
-                                            : SubscriptionsPage(
-                                                store: widget.store,
-                                              ),
-                                      ),
-                                    ),
-                                  ),
+                  child: HarmonyContent(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final gutter = HarmonyLayout.gutter(
+                          constraints.maxWidth,
+                        );
+                        return tab == 1
+                            ? ledgerScroll(titles[tab], gutter)
+                            : ListView(
+                                key: PageStorageKey(tab),
+                                padding: EdgeInsets.fromLTRB(
+                                  gutter,
+                                  12,
+                                  gutter,
+                                  tab == 0 ? 88 : 24,
                                 ),
-                              const SizedBox(height: 10),
-                              organiserLink(),
-                              NexusFold(
-                                title: 'Budgets & financial plans',
-                                subtitle: 'Financial goals, accounts and recurring items',
-                                icon: Icons.savings_outlined,
+                                keyboardDismissBehavior:
+                                    ScrollViewKeyboardDismissBehavior.onDrag,
                                 children: [
-                                  MonthStrip(
-                                    month: month,
-                                    onChange: (delta) => setState(
-                                      () => month = DateTime(
-                                        month.year,
-                                        month.month + delta,
-                                      ),
-                                    ),
-                                  ),
-                                  FinancePage(
-                                    store: widget.store,
-                                    month: month,
-                                    guarded: guarded,
-                                    busy: busy,
-                                  ),
+                                  if (tab != 0) ...[
+                                    OpenHeading(titles[tab]),
+                                    const SizedBox(height: HarmonyLayout.gap),
+                                  ],
+                                  if (tab == 0) ...home(),
+                                  if (tab == 2)
+                                    NexusLibraryHub(store: widget.store),
+                                  if (tab == 3) ...plan(),
+                                  if (tab == 4) ...settings(),
                                 ],
-                              ),
-                            ],
-                            if (tab == 4) ...settings(),
-                          ],
-                        ),
+                              );
+                      },
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -449,12 +381,11 @@ class _LedgerShellState extends State<LedgerShell> {
             : null,
         bottomNavigationBar: LumenDock(
           child: NavigationBar(
+            height: HarmonyLayout.dockHeight(scale),
             animationDuration: PrismAppearance.duration(context, 180),
-            labelBehavior:
-                compactNavigation(
-                  MediaQuery.sizeOf(context).width - 24,
-                  MediaQuery.textScalerOf(context).scale(14) / 14,
-                )
+            labelBehavior: dockWidth / scale < 220
+                ? NavigationDestinationLabelBehavior.alwaysHide
+                : compactNavigation(dockWidth, scale)
                 ? NavigationDestinationLabelBehavior.onlyShowSelected
                 : NavigationDestinationLabelBehavior.alwaysShow,
             selectedIndex: tab,
@@ -533,12 +464,12 @@ class _LedgerShellState extends State<LedgerShell> {
     );
   }
 
-  Widget receiptLink() => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: const Icon(Icons.receipt_long_outlined),
-    title: Text(tr(context, 'Receipts / Scan & history')),
-    subtitle: const Text('Camera, gallery and local receipt collection'),
-    trailing: const Icon(Icons.chevron_right),
+  Widget receiptLink() => HarmonyMenuRow(
+    key: const ValueKey('settings-receipts'),
+    icon: Icons.receipt_long_outlined,
+    role: 'receipt',
+    title: tr(context, 'Receipts / Scan & history'),
+    subtitle: 'Camera, gallery and local receipt collection',
     onTap: busy
         ? null
         : () => Navigator.of(context).push(
@@ -603,51 +534,179 @@ class _LedgerShellState extends State<LedgerShell> {
       onLibrary: () => setState(() => tab = 2),
       onMoney: () => setState(() => tab = 1),
     ),
-    ListTile(
-      leading: const Icon(Icons.mic_outlined),
-      title: const Text('Voice Intelligence'),
-      subtitle: const Text('Dictate and review a ledger entry'),
-      onTap: busy ? null : openVoice,
+    const SizedBox(height: HarmonyLayout.gap),
+    HarmonySection(
+      title: tr(context, 'Money & tools'),
+      rows: [
+        voiceLink('Dictate and review a ledger entry'),
+        HarmonyMenuRow(
+          title: 'Monthly money & tools',
+          subtitle: 'Overview, assistant and receipt tools',
+          icon: Icons.account_balance_wallet_outlined,
+          role: 'income',
+          onTap: busy ? null : openMonthlyTools,
+        ),
+      ],
     ),
-    if (rows.isEmpty) EmptyLedger(onAdd: () => edit()),
-    Card(
-      child: ListTile(
-        title: const Text('Monthly money & tools'),
-        subtitle: const Text('Overview, assistant and receipt tools'),
-        leading: const Icon(Icons.account_balance_wallet_outlined),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (ctx) => StatefulBuilder(
-              builder: (ctx, refresh) => Scaffold(
-                appBar: AppBar(title: const Text('Money & tools')),
-                body: SafeArea(
-                  child: ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      MonthStrip(
-                        month: month,
-                        onChange: (delta) {
-                          setState(
-                            () => month = DateTime(
-                              month.year,
-                              month.month + delta,
-                            ),
-                          );
-                          refresh(() {});
-                        },
-                      ),
-                      ...legacyHome(),
-                    ],
-                  ),
+    if (rows.isEmpty) ...[
+      const SizedBox(height: HarmonyLayout.gap),
+      EmptyLedger(onAdd: () => edit()),
+    ],
+  ];
+
+  void openMonthlyTools() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, refresh) => Scaffold(
+            appBar: AppBar(title: const Text('Money & tools')),
+            body: SafeArea(
+              child: HarmonyContent(
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    MonthStrip(
+                      month: month,
+                      onChange: (delta) {
+                        setState(
+                          () =>
+                              month = DateTime(month.year, month.month + delta),
+                        );
+                        refresh(() {});
+                      },
+                    ),
+                    ...legacyHome(),
+                  ],
                 ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget voiceLink(String subtitle, {Key? key}) => HarmonyMenuRow(
+    key: key,
+    icon: Icons.mic_outlined,
+    title: tr(context, 'Voice Intelligence'),
+    subtitle: subtitle,
+    role: 'expense',
+    onTap: busy ? null : openVoice,
+  );
+
+  List<Widget> plan() => [
+    NexusPlanHub(store: widget.store),
+    const SizedBox(height: HarmonyLayout.sectionGap),
+    HarmonySection(
+      title: tr(context, 'Travel & services'),
+      rows: [
+        HarmonyMenuRow(
+          title: tr(context, 'Transport'),
+          subtitle: 'Bus, train, vehicles, fuel and service',
+          icon: Icons.directions_bus_outlined,
+          role: 'receipt',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        PlansPage(store: widget.store, travel: true),
+                  ),
+                ),
+        ),
+        HarmonyMenuRow(
+          title: tr(context, 'Subscriptions'),
+          subtitle: 'Renewals and recurring services',
+          icon: Icons.subscriptions_outlined,
+          role: 'plan',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SubscriptionsPage(store: widget.store),
+                  ),
+                ),
+        ),
+        HarmonyMenuRow(
+          title: tr(context, 'Life / Organiser'),
+          subtitle:
+              '${widget.store.organiser.where((i) => i.dueBy(dateKey(DateTime.now()))).length} due or overdue · Tasks, bills & notes',
+          icon: Icons.calendar_today_outlined,
+          role: 'plan',
+          onTap: busy ? null : openOrganiser,
+        ),
+      ],
+    ),
+    const SizedBox(height: HarmonyLayout.sectionGap),
+    NexusFold(
+      title: 'Budgets & financial plans',
+      subtitle: 'Financial goals, accounts and recurring items',
+      icon: Icons.savings_outlined,
+      children: [
+        MonthStrip(
+          month: month,
+          onChange: (delta) =>
+              setState(() => month = DateTime(month.year, month.month + delta)),
+        ),
+        FinancePage(
+          store: widget.store,
+          month: month,
+          guarded: guarded,
+          busy: busy,
+        ),
+      ],
     ),
   ];
+
+  void openMoneyTools() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NexusDetailPage(
+          title: tr(context, 'Money & tools'),
+          children: [
+            HarmonySection(
+              rows: [
+                privateAccountsLink(),
+                HarmonyMenuRow(
+                  title: 'Finance studio',
+                  subtitle: 'Accounts, statements and categories',
+                  icon: Icons.receipt_long_outlined,
+                  role: 'receipt',
+                  onTap: busy
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                FinanceStudioPage(store: widget.store),
+                          ),
+                        ),
+                ),
+                HarmonyMenuRow(
+                  title: tr(context, 'Reports'),
+                  subtitle: 'Monthly analytics and reports',
+                  icon: Icons.bar_chart_rounded,
+                  role: 'income',
+                  onTap: busy
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => NexusDetailPage(
+                              title: tr(context, 'Reports'),
+                              children: insights(),
+                            ),
+                          ),
+                        ),
+                ),
+                receiptLink(),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   List<Widget> legacyHome() {
     final t = Totals.of(rows);
     return [
@@ -746,11 +805,11 @@ class _LedgerShellState extends State<LedgerShell> {
     ];
   }
 
-  Widget ledgerScroll(String title) {
+  Widget ledgerScroll(String title, double gutter) {
     final filtered = filterLedgerEntries(rows, filter: filter, query: query);
     return ListView.builder(
       key: const PageStorageKey<int>(1),
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
+      padding: EdgeInsets.fromLTRB(gutter, 12, gutter, 88),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       itemCount: filtered.length + 1,
       itemBuilder: (context, index) {
@@ -759,20 +818,38 @@ class _LedgerShellState extends State<LedgerShell> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               OpenHeading(title),
-              const SizedBox(height: 12),
-              ListTile(
-                leading: const Icon(Icons.mic_outlined),
-                title: const Text('Voice Intelligence'),
-                subtitle: const Text('Dictate and review a ledger entry'),
-                onTap: busy ? null : openVoice,
-              ),
+              const SizedBox(height: HarmonyLayout.gap),
               MonthStrip(
                 month: month,
                 onChange: (delta) => setState(
                   () => month = DateTime(month.year, month.month + delta),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
+              SummaryPanel(totals: Totals.of(rows)),
+              const SizedBox(height: HarmonyLayout.gap),
+              HarmonySection(
+                rows: [
+                  voiceLink('Dictate and review a ledger entry'),
+                  HarmonyMenuRow(
+                    title: tr(context, 'Accounts & reports'),
+                    subtitle: 'Finance studio, reports and receipts',
+                    icon: Icons.account_balance_outlined,
+                    role: 'income',
+                    onTap: busy ? null : openMoneyTools,
+                  ),
+                ],
+              ),
+              const SizedBox(height: HarmonyLayout.sectionGap),
+              Semantics(
+                header: true,
+                child: Text(
+                  tr(context, 'Transactions'),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              const SizedBox(height: 10),
               TextFormField(
                 initialValue: query,
                 onChanged: (s) => setState(() => query = s),
@@ -853,265 +930,321 @@ class _LedgerShellState extends State<LedgerShell> {
     ];
   }
 
-  List<Widget> settings() => [
-    ListTile(
-      leading: const Icon(Icons.mic_outlined),
-      title: const Text('Voice Intelligence'),
-      subtitle: const Text('Offline English and Tamil dictation'),
-      onTap: busy ? null : openVoice,
-    ),
-    ListTile(
-      leading: const Icon(Icons.account_balance_outlined),
-      title: const Text('Private account backup'),
-      subtitle: const Text(
-        'Authenticate to export or restore encrypted records',
-      ),
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const AccountBook())),
-    ),
-    ListTile(
-      leading: const Icon(Icons.subscriptions_outlined),
-      title: const Text('Subscriptions'),
-      subtitle: const Text('Manage renewals or export CSV'),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => SubscriptionsPage(store: widget.store),
+  Widget privateAccountsLink({Key? key}) => HarmonyMenuRow(
+    key: key,
+    title: tr(context, 'Private accounts'),
+    subtitle: 'Authenticate to export or restore encrypted records',
+    icon: Icons.account_balance_outlined,
+    role: 'income',
+    onTap: busy
+        ? null
+        : () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute<void>(builder: (_) => const AccountBook())),
+  );
+
+  void openExportShortcuts() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => NexusDetailPage(
+          title: tr(context, 'Exports & reports'),
+          children: [
+            HarmonySection(
+              rows: [
+                HarmonyMenuRow(
+                  title: 'CSV statement — debit and credit',
+                  subtitle: 'Choose accounts and dates in Finance Studio',
+                  icon: Icons.table_view_outlined,
+                  role: 'receipt',
+                  onTap: busy
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                FinanceStudioPage(store: widget.store),
+                          ),
+                        ),
+                ),
+                HarmonyMenuRow(
+                  title: 'PDF & Excel analytics',
+                  subtitle: 'Select a period for PDF or Excel',
+                  icon: Icons.bar_chart_rounded,
+                  role: 'income',
+                  onTap: busy
+                      ? null
+                      : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ReportingPage(
+                              store: widget.store,
+                              initialMonth: month,
+                            ),
+                          ),
+                        ),
+                ),
+                HarmonyMenuRow(
+                  title: 'Full ledger Excel',
+                  subtitle: 'Choose dates and review privacy before saving',
+                  icon: Icons.grid_on_outlined,
+                  role: 'receipt',
+                  onTap: busy ? null : export,
+                ),
+              ],
+              footer: 'CSV, PDF and Excel exports may contain private financial data. Choose a trusted destination.',
+            ),
+          ],
         ),
       ),
-    ),
-    BloomProfileCard(fallbackName: widget.store.personalisation.name),
-    const BloomProfileCard(fallbackName: '', second: true),
-    Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const ListTile(
-            leading: Icon(Icons.file_download_outlined),
-            title: Text('Export shortcuts'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.table_view_outlined),
-            title: const Text('CSV statement — debit and credit'),
-            subtitle: const Text('Choose accounts and dates in Finance Studio'),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (_) => FinanceStudioPage(store: widget.store),
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.file_download_outlined),
-            title: const Text('PDF & Excel analytics'),
-            subtitle: const Text('Select a period for PDF or Excel'),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    ReportingPage(store: widget.store, initialMonth: month),
-              ),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.grid_on_outlined),
-            title: const Text('Full ledger Excel'),
-            subtitle: const Text(
-              'Choose dates and review privacy before saving',
-            ),
-            onTap: busy ? null : export,
-          ),
-        ],
-      ),
-    ),
-    AtlasAppearanceShortcut(store: widget.store),
-    Card(
-      child: ListTile(
-        leading: const Icon(Icons.tune),
-        title: Text(tr(context, 'Personalisation')),
+    );
+  }
 
-        trailing: const Icon(Icons.chevron_right),
-        onTap: busy
-            ? null
-            : () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PersonalisationPage(
-                    initial: widget.store.personalisation,
-                    onSave: widget.store.savePersonalisation,
+  List<Widget> settings() => [
+    HarmonySection(
+      title: tr(context, 'Profiles'),
+      rows: [
+        BloomProfileCard(
+          key: const ValueKey('settings-primary-profile'),
+          fallbackName: widget.store.personalisation.name,
+        ),
+        const BloomProfileCard(
+          key: ValueKey('settings-secondary-profile'),
+          fallbackName: '',
+          second: true,
+        ),
+      ],
+    ),
+    const SizedBox(height: HarmonyLayout.sectionGap),
+    HarmonySection(
+      title: tr(context, 'Preferences'),
+      rows: [
+        HarmonyMenuRow(
+          key: const ValueKey('settings-appearance'),
+          icon: Icons.palette_outlined,
+          title: tr(context, 'Appearance'),
+          subtitle: 'Light and dark modes, colours and glass',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => AtlasAppearancePage(store: widget.store),
                   ),
                 ),
-              ),
-      ),
-    ),
-    const LunaShortcut(),
-    NexusFold(
-      title: 'Privacy, backups & data',
-      subtitle: 'Security, sync, exports and recovery',
-      icon: Icons.shield_outlined,
-      children: legacySettings(),
-    ),
-    const SizedBox(height: 8),
-    Card(
-      child: ListTile(
-        key: const ValueKey('settings-about'),
-        leading: const Icon(Icons.info_outline),
-        title: Text(tr(context, 'About')),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: busy
-            ? null
-            : () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) =>
-                      AboutPage(preferences: widget.store.personalisation),
+        ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-personalisation'),
+          icon: Icons.tune,
+          title: tr(context, 'Personalisation'),
+          subtitle: 'Display name, language and preferences',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PersonalisationPage(
+                      initial: widget.store.personalisation,
+                      onSave: widget.store.savePersonalisation,
+                    ),
+                  ),
                 ),
-              ),
-      ),
-    ),
-  ];
-  List<Widget> legacySettings() => [
-    const SizedBox(height: 16),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.sync),
-      title: const Text('Life / Continuum'),
-      subtitle: const Text('Encrypted device exchange'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => SyncPage(
-                  store: widget.store,
-                  desktop: false,
-                  authorize: () async {
-                    if (!widget.store.appLock) return true;
-                    return authenticateDevice();
-                  },
+        ),
+        voiceLink(
+          'Offline English and Tamil dictation',
+          key: const ValueKey('settings-voice'),
+        ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-selene'),
+          icon: Icons.nightlight_round,
+          role: 'expense',
+          title: 'Selene',
+          subtitle: 'Optional cycle and wellness tracker',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const LunaPage()),
                 ),
-              ),
-            ),
+        ),
+      ],
     ),
-    const Divider(),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.schedule),
-      title: const Text('Background automation'),
-      subtitle: const Text('Due reviews and backup reminders'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const AutomationPage()),
-            ),
+    const SizedBox(height: HarmonyLayout.sectionGap),
+    HarmonySection(
+      title: tr(context, 'Money & services'),
+      rows: [
+        privateAccountsLink(key: const ValueKey('settings-accounts')),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-subscriptions'),
+          icon: Icons.subscriptions_outlined,
+          title: tr(context, 'Subscriptions'),
+          subtitle: 'Manage renewals or export CSV',
+          role: 'plan',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SubscriptionsPage(store: widget.store),
+                  ),
+                ),
+        ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-exports'),
+          icon: Icons.file_download_outlined,
+          title: tr(context, 'Exports & reports'),
+          subtitle: 'CSV, PDF and Excel',
+          role: 'receipt',
+          onTap: busy ? null : openExportShortcuts,
+        ),
+        receiptLink(),
+      ],
     ),
-    const Divider(),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.shield_outlined),
-      title: const Text('Privacy & security checks'),
-      subtitle: const Text('Device protection and recovery status'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => PrivacyPage(store: widget.store),
-              ),
-            ),
+    const SizedBox(height: HarmonyLayout.sectionGap),
+    HarmonySection(
+      title: tr(context, 'Privacy & security'),
+      rows: [
+        SwitchListTile(
+          key: const ValueKey('settings-device-lock'),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 8,
+          ),
+          secondary: const HarmonyIcon(icon: Icons.fingerprint),
+          title: Text(tr(context, 'Device authentication')),
+          subtitle: const Text(
+            'Fingerprint or Android PIN; locks on launch and after 1 minute away',
+          ),
+          value: widget.store.appLock,
+          onChanged: busy
+              ? null
+              : (value) => guarded(() async {
+                  if (!await widget.onSecurity(value)) {
+                    notice(
+                      'Authentication cancelled or unavailable. Configure an Android screen lock first.',
+                    );
+                  }
+                }),
+        ),
+        if (widget.store.appLock)
+          HarmonyMenuRow(
+            key: const ValueKey('settings-lock-now'),
+            icon: Icons.lock_clock,
+            title: tr(context, 'Lock LifeLedger now'),
+            onTap: busy ? null : widget.onLockNow,
+          ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-privacy'),
+          icon: Icons.shield_outlined,
+          title: tr(context, 'Privacy & security checks'),
+          subtitle: 'Device protection and recovery status',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PrivacyPage(store: widget.store),
+                  ),
+                ),
+        ),
+      ],
+      footer: 'Financial records and receipt images are not app-encrypted at rest. Device authentication is not database encryption.',
     ),
-    const Divider(),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.shield_outlined),
-      title: const Text('Recovery & reminders'),
-      subtitle: const Text('Complete encrypted backup and daily review'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => CompletePage(store: widget.store),
-              ),
-            ),
+    const SizedBox(height: HarmonyLayout.sectionGap),
+    HarmonySection(
+      title: tr(context, 'Backup & recovery'),
+      rows: [
+        HarmonyMenuRow(
+          key: const ValueKey('settings-complete'),
+          icon: Icons.shield_outlined,
+          title: tr(context, 'Recovery & reminders'),
+          subtitle: 'Complete encrypted backup and daily review',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => CompletePage(store: widget.store),
+                  ),
+                ),
+        ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-drive'),
+          icon: Icons.cloud_outlined,
+          title: tr(context, 'Google Drive backup centre'),
+          subtitle: 'Encrypted history, recovery and foreground schedules',
+          role: 'receipt',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => DrivePage(store: widget.store),
+                  ),
+                ),
+        ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-backup'),
+          icon: Icons.cloud_upload_outlined,
+          title: tr(context, 'Encrypted backup'),
+          subtitle: 'Save to Google Drive or device storage',
+          role: 'receipt',
+          onTap: busy ? null : backup,
+        ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-restore'),
+          icon: Icons.settings_backup_restore,
+          title: tr(context, 'Restore a backup'),
+          subtitle: 'Replaces financial and organiser records only (not receipt images)',
+          role: 'plan',
+          onTap: busy ? null : restore,
+        ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-continuum'),
+          icon: Icons.sync,
+          title: 'Life / Continuum',
+          subtitle: 'Encrypted device exchange',
+          role: 'receipt',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SyncPage(
+                      store: widget.store,
+                      desktop: false,
+                      authorize: () async {
+                        if (!widget.store.appLock) return true;
+                        return authenticateDevice();
+                      },
+                    ),
+                  ),
+                ),
+        ),
+        HarmonyMenuRow(
+          key: const ValueKey('settings-automation'),
+          icon: Icons.schedule,
+          title: tr(context, 'Background automation'),
+          subtitle: 'Due reviews and backup reminders',
+          role: 'plan',
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AutomationPage(),
+                  ),
+                ),
+        ),
+      ],
+      footer: 'Records stay on this device unless you export or back them up. Legacy financial backups do not include receipt images.',
     ),
-    const Divider(),
-    const Text(
-      'Your records stay in the app on this device unless you choose to export or back them up.',
-    ),
-    const SizedBox(height: 12),
-    const Divider(),
-    const SectionLabel('Privacy', 'Optional device protection'),
-    receiptLink(),
-    SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(tr(context, 'Device authentication')),
-      subtitle: const Text(
-        'Fingerprint or Android PIN; locks on launch and after 1 minute away',
-      ),
-      value: widget.store.appLock,
-      onChanged: busy
-          ? null
-          : (value) => guarded(() async {
-              if (!await widget.onSecurity(value)) {
-                notice(
-                  'Authentication cancelled or unavailable. Configure an Android screen lock first.',
-                );
-              }
-            }),
-    ),
-    if (widget.store.appLock)
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.lock_clock),
-        title: const Text('Lock LifeLedger now'),
-        onTap: busy ? null : widget.onLockNow,
-      ),
-    const Divider(),
-    const SectionLabel('Files & Google Drive', 'Private backup and recovery'),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.cloud_outlined),
-      title: Text(tr(context, 'Google Drive backup centre')),
-      subtitle: const Text(
-        'Encrypted history, recovery and foreground schedules',
-      ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy
-          ? null
-          : () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => DrivePage(store: widget.store),
-              ),
-            ),
-    ),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.table_chart_outlined),
-      title: Text(tr(context, 'Excel report')),
-      subtitle: const Text('Dashboard, transactions and summaries'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy ? null : export,
-    ),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.cloud_upload_outlined),
-      title: Text(tr(context, 'Encrypted backup')),
-      subtitle: const Text('Save to Google Drive or device storage'),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy ? null : backup,
-    ),
-    ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.settings_backup_restore),
-      title: Text(tr(context, 'Restore a backup')),
-      subtitle: const Text(
-        'Replaces financial and organiser records only (not receipt images)',
-      ),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: busy ? null : restore,
-    ),
-    const Divider(),
-    const SizedBox(height: 8),
-    const Text(
-      'Receipts are stored locally without a vault. Financial records and receipt images are not app-encrypted; exports can be encrypted. Back up receipt images separately from financial data.',
+    const SizedBox(height: HarmonyLayout.sectionGap),
+    HarmonySection(
+      title: tr(context, 'Information'),
+      rows: [
+        HarmonyMenuRow(
+          key: const ValueKey('settings-about'),
+          icon: Icons.info_outline,
+          title: tr(context, 'About'),
+          onTap: busy
+              ? null
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        AboutPage(preferences: widget.store.personalisation),
+                  ),
+                ),
+        ),
+      ],
     ),
   ];
 }

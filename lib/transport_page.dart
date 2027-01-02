@@ -315,41 +315,67 @@ class _TransportDashboardState extends State<_TransportDashboard> {
                     const SizedBox(height: 8),
                     LayoutBuilder(
                       builder: (context, box) {
-                        final columns = box.maxWidth >= 640
+                        final scale =
+                            MediaQuery.textScalerOf(context).scale(14) / 14;
+                        final effectiveWidth =
+                            box.maxWidth / (scale < 1 ? 1 : scale);
+                        final columns = effectiveWidth >= 640
                             ? 3
-                            : box.maxWidth >= 340 &&
-                                  MediaQuery.textScalerOf(context).scale(14) <=
-                                      20
+                            : effectiveWidth >= 340
                             ? 2
                             : 1;
-                        final width =
-                            (box.maxWidth - 12 * (columns - 1)) / columns;
-                        return Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
+                        final kinds = transportKinds.toList();
+                        return Column(
                           children: [
-                            for (final kind in transportKinds)
-                              SizedBox(
-                                width: width,
-                                child: OutlinedButton(
-                                  onPressed: busy ? null : () => edit(kind),
-                                  style: OutlinedButton.styleFrom(
-                                    minimumSize: const Size(0, 64),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 12,
-                                    ),
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(_icons[kind]),
-                                      const SizedBox(height: 6),
-                                      Text(kind, textAlign: TextAlign.center),
+                            for (var i = 0; i < kinds.length; i += columns) ...[
+                              if (i > 0) const SizedBox(height: 12),
+                              IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (var j = i; j < i + columns; j++) ...[
+                                      if (j > i) const SizedBox(width: 12),
+                                      Expanded(
+                                        child: j >= kinds.length
+                                            ? const SizedBox.shrink()
+                                            : OutlinedButton(
+                                                onPressed: busy
+                                                    ? null
+                                                    : () => edit(kinds[j]),
+                                                style: OutlinedButton.styleFrom(
+                                                  minimumSize: const Size(
+                                                    0,
+                                                    64,
+                                                  ),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 12,
+                                                        vertical: 12,
+                                                      ),
+                                                ),
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Icon(_icons[kinds[j]]),
+                                                    const SizedBox(height: 6),
+                                                    Text(
+                                                      kinds[j],
+                                                      textAlign:
+                                                          TextAlign.center,
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                      ),
                                     ],
-                                  ),
+                                  ],
                                 ),
                               ),
+                            ],
                           ],
                         );
                       },
@@ -433,6 +459,7 @@ class _TransportDashboardState extends State<_TransportDashboard> {
                       ),
                     for (final item in visible)
                       TransportGlass(
+                        margin: const EdgeInsets.only(bottom: 12),
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(

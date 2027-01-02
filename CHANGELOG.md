@@ -4,6 +4,13 @@ This is the version index for LifeLedger. The original per-version notes remain 
 
 ## Development releases
 
+### 2.38.0 — Build 55 · Harmony
+
+- Consistent responsive main navigation, shared inset menu rows, grouped You settings, compact profile controls and a single export submenu.
+- Money moves crowded toolbar actions into a labelled tools page, with monthly totals and responsive transaction amounts. Existing transaction edit/delete, auth and export callbacks remain.
+- Library and Plan retain their modules; aligned feature rows and equal-height wide grids, direct Academia access and transport controls.
+- Existing themes, transport-specific light/dark appearance, model download, offline voice, backups and data formats are retained. Physical visual and functional acceptance remains required.
+
 ### 2.37.0 — Build 54
 
 - Voice Intelligence: optional, checksum-verified Telegram TinyASR English and Tamil models and local language selection on ARM64 Android.

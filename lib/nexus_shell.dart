@@ -13,6 +13,7 @@ import 'local_time_builder.dart';
 import 'lumen_model.dart';
 import 'lumen_navigation.dart';
 import 'today_progress.dart';
+import 'harmony_ui.dart';
 
 class NexusFold extends StatelessWidget {
   final String title, subtitle;
@@ -26,12 +27,14 @@ class NexusFold extends StatelessWidget {
     this.icon = Icons.folder_open_outlined,
   });
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => HarmonySurface(
     child: ExpansionTile(
       key: PageStorageKey<String>('fold:$title'),
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+      leading: HarmonyIcon(icon: icon, role: 'plan'),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      subtitle: subtitle.isEmpty ? null : Text(subtitle),
+      tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       shape: const RoundedRectangleBorder(),
       collapsedShape: const RoundedRectangleBorder(),
       children: children,
@@ -76,26 +79,13 @@ class NexusModuleTile extends StatelessWidget {
     required this.builder,
   });
   @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: s.primaryContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, color: s.onPrimaryContainer, size: 22),
-      ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: subtitle.isEmpty ? null : Text(subtitle),
-      trailing: const Icon(Icons.chevron_right, size: 19),
-      onTap: () =>
-          Navigator.of(context).push(MaterialPageRoute<void>(builder: builder)),
-    );
-  }
+  Widget build(BuildContext context) => HarmonyMenuRow(
+    icon: icon,
+    title: title,
+    subtitle: subtitle,
+    onTap: () =>
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: builder)),
+  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -174,7 +164,10 @@ class NexusToday extends StatelessWidget {
                         Text(
                           store.personalisation.greeting(now),
                           style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -.6,
+                              ),
                         ),
                       ],
                     ),
@@ -193,17 +186,12 @@ class NexusToday extends StatelessWidget {
                   ),
                 ],
               ),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.school_outlined),
-                  title: const Text('Academia'),
-                  subtitle: const Text('Subjects, exams and grades'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AcademiaPage(store: store),
-                    ),
-                  ),
+              HarmonySurface(
+                child: NexusModuleTile(
+                  icon: Icons.school_outlined,
+                  title: 'Academia',
+                  subtitle: 'Subjects, exams and grades',
+                  builder: (_) => AcademiaPage(store: store),
                 ),
               ),
               SizedBox(height: gap),
@@ -294,22 +282,27 @@ class _QuickActions extends StatelessWidget {
         PrismAppearance.style.value.layout,
         PrismAppearance.style.value.textScale,
       )) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final w in items)
-              Padding(padding: const EdgeInsets.only(bottom: 6), child: w),
+        return HarmonySection(
+          rows: [
+            for (final item in items)
+              HarmonyMenuRow(
+                title: item.label,
+                icon: item.icon,
+                onTap: item.onTap,
+              ),
           ],
         );
       }
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            Expanded(child: items[i]),
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < items.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(child: items[i]),
+            ],
           ],
-        ],
+        ),
       );
     },
   );
@@ -341,6 +334,7 @@ class _QuickAction extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, color: s.primary, size: 26),
                 const SizedBox(height: 8),
@@ -465,6 +459,15 @@ class NexusLibraryHub extends StatelessWidget {
       ChronoCortexLink(store: store),
       const SizedBox(height: 16),
       const _SectionTitle('Create & reflect'),
+      HarmonySurface(
+        child: NexusModuleTile(
+          title: 'Academia',
+          subtitle: 'Subjects, exams and grades',
+          icon: Icons.school_outlined,
+          builder: (_) => AcademiaPage(store: store),
+        ),
+      ),
+      const SizedBox(height: 8),
       LumenModuleGroup(
         store: store,
         ids: const [LumenId.scholar, LumenId.moments],
@@ -499,7 +502,7 @@ class ChronoCortexLink extends StatelessWidget {
   final LedgerStore store;
   const ChronoCortexLink({super.key, required this.store});
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => HarmonySurface(
     child: NexusModuleTile(
       title: 'CORTEX',
       subtitle: 'Focus, spending & habits',

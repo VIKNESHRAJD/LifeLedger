@@ -203,6 +203,7 @@ class TransportGlass extends StatelessWidget {
     final contrast = MediaQuery.highContrastOf(context);
     return Card(
       margin: margin,
+      clipBehavior: Clip.antiAlias,
       color: contrast ? theme.colorScheme.surface : Colors.transparent,
       child: DecoratedBox(
         decoration: BoxDecoration(

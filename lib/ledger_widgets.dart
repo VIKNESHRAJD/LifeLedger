@@ -157,32 +157,41 @@ class SummaryPanel extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _Metric(
-                  'Money in',
-                  totals.income,
-                  'income',
-                  Icons.south_west,
-                ),
-              ),
-              Container(
-                width: 1,
-                height: 54,
-                color: s.outlineVariant,
-                margin: const EdgeInsets.symmetric(horizontal: 14),
-              ),
-              Expanded(
-                child: _Metric(
-                  'Money out',
-                  totals.expense,
-                  'expense',
-                  Icons.north_east,
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+              final income = _Metric(
+                'Money in',
+                totals.income,
+                'income',
+                Icons.south_west,
+              );
+              final expense = _Metric(
+                'Money out',
+                totals.expense,
+                'expense',
+                Icons.north_east,
+              );
+              if (constraints.maxWidth / scale < 280) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [income, const Divider(height: 24), expense],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: income),
+                  Container(
+                    width: 1,
+                    height: 54,
+                    color: s.outlineVariant,
+                    margin: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
+                  Expanded(child: expense),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -399,54 +408,95 @@ class EntryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final role = entry.income ? 'income' : 'expense';
     final fg = Nocturne.foreground(context, role);
-    return Column(
-      children: [
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 2,
-            vertical: 3,
-          ),
-          leading: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Nocturne.background(context, role),
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(
-              entry.income ? Icons.south_west : Icons.north_east,
-              color: fg,
-            ),
-          ),
-          title: Text(
-            entry.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(
-            '${tr(context, entry.category)} · ${displayDate(context, entry.date)}',
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '${entry.income ? '+' : '−'}${money(entry.paise)}',
-                style: TextStyle(color: fg, fontWeight: FontWeight.w700),
+    final theme = Theme.of(context);
+    final amount = Text(
+      '${entry.income ? '+' : '−'}${money(entry.paise)}',
+      style: theme.textTheme.titleSmall?.copyWith(
+        color: fg,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final stacked = HarmonyLayout.stackLedgerAmount(
+          constraints.maxWidth,
+          scale,
+        );
+        return Column(
+          children: [
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onEdit,
+                borderRadius: BorderRadius.circular(14),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 4,
+                  ),
+                  child: Row(
+                    children: [
+                      HarmonyIcon(
+                        icon: entry.income
+                            ? Icons.south_west
+                            : Icons.north_east,
+                        role: role,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              entry.title,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '${tr(context, entry.category)} · ${displayDate(context, entry.date)}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            if (stacked) ...[const SizedBox(height: 6), amount],
+                          ],
+                        ),
+                      ),
+                      if (!stacked) ...[
+                        const SizedBox(width: 12),
+                        SizedBox(
+                          width: constraints.maxWidth * .32,
+                          child: Text(
+                            '${entry.income ? '+' : '−'}${money(entry.paise)}',
+                            textAlign: TextAlign.end,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: fg,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                      PopupMenuButton<String>(
+                        tooltip: 'Entry actions',
+                        onSelected: (action) =>
+                            action == 'edit' ? onEdit() : onDelete(),
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(value: 'edit', child: Text('Edit')),
+                          PopupMenuItem(value: 'delete', child: Text('Delete')),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              PopupMenuButton<String>(
-                onSelected: (s) => s == 'edit' ? onEdit() : onDelete(),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(value: 'delete', child: Text('Delete')),
-                ],
-              ),
-            ],
-          ),
-          onTap: onEdit,
-        ),
-        const Divider(height: 1),
-      ],
+            ),
+            const Divider(height: 1, indent: 56),
+          ],
+        );
+      },
     );
   }
 }
@@ -480,7 +530,8 @@ class MonthComparison extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(item.$1)),
-              Text(money(item.$2)),
+              const SizedBox(width: 8),
+              Flexible(child: Text(money(item.$2), textAlign: TextAlign.end)),
             ],
           ),
           const SizedBox(height: 5),

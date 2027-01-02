@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'bloom_profile.dart';
 import 'atlas_appearance.dart';
+import 'harmony_ui.dart';
 import 'luna_page.dart';
 
 /// One clipped frosted dock; no full-screen live blur.
@@ -62,65 +63,19 @@ class _BloomProfileCardState extends State<BloomProfileCard> {
       final name = p != null && p.greetingName.isNotEmpty
           ? p.greetingName
           : widget.fallbackName;
-      final s = Theme.of(context).colorScheme;
-      return Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(26),
-          onTap: open,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [s.surfaceContainerHigh, s.surface],
-              ),
-              border: Border.all(color: s.outlineVariant, width: 1.2),
-              borderRadius: BorderRadius.circular(26),
-            ),
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 25,
-                  backgroundColor: s.primaryContainer,
-                  foregroundColor: s.primary,
-                  child: const Icon(Icons.person_outline, size: 27),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name.trim().isEmpty
-                            ? (widget.second
-                                  ? 'Add second profile'
-                                  : 'Add primary profile')
-                            : name,
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: s.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        snapshot.hasError
-                            ? 'Profile unavailable · tap to retry'
-                            : widget.second
-                            ? 'Second profile · same device ledger'
-                            : 'Primary profile · optional details',
-                        style: TextStyle(color: s.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right, color: s.primary),
-              ],
-            ),
-          ),
-        ),
+      return HarmonyMenuRow(
+        title: name.trim().isEmpty
+            ? (widget.second ? 'Add second profile' : 'Add primary profile')
+            : name,
+        subtitle: snapshot.hasError
+            ? 'Profile unavailable · tap to retry'
+            : widget.second
+            ? 'Second profile · same device ledger'
+            : 'Primary profile · optional details',
+        icon: Icons.person_outline,
+        leading: const HarmonyIcon(icon: Icons.person_outline, circular: true),
+        emphasised: !widget.second,
+        onTap: open,
       );
     },
   );
@@ -303,119 +258,121 @@ class _BloomProfilePageState extends State<BloomProfilePage> {
       body: SafeArea(
         child: loading
             ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  Text(
-                    'A space for you.',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'All fields are optional. Saved on this device only.',
-                  ),
-                  const SizedBox(height: 20),
-                  if (error != null)
+            : HarmonyContent(
+                child: ListView(
+                  padding: const EdgeInsets.all(20),
+                  children: [
                     Text(
-                      error!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                      'A space for you.',
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                  if (store == null || readFailed) ...[
-                    OutlinedButton(
-                      onPressed: saving
-                          ? null
-                          : () {
-                              setState(() => loading = true);
-                              load();
-                            },
-                      child: const Text('Retry'),
-                    ),
-                    if (store != null)
-                      TextButton(
-                        onPressed: saving ? null : clear,
-                        child: const Text('Clear unreadable profile'),
-                      ),
-                  ] else ...[
-                    field(name, 'Full name', 80),
-                    field(nickname, 'Nickname', 40),
-                    const Text('Gender'),
                     const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        for (final g in BloomProfile.genders)
-                          ChoiceChip(
-                            label: Text(g.isEmpty ? 'Not set' : g),
-                            selected: gender == g,
-                            onSelected: saving
-                                ? null
-                                : (_) => setState(() => gender = g),
-                          ),
-                      ],
+                    const Text(
+                      'All fields are optional. Saved on this device only.',
                     ),
-                    const SizedBox(height: 18),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: saving ? null : pickDate,
-                            icon: const Icon(Icons.calendar_today_outlined),
-                            label: Text(
-                              birthDate.isEmpty ? 'Date of birth' : birthDate,
+                    const SizedBox(height: 20),
+                    if (error != null)
+                      Text(
+                        error!,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    if (store == null || readFailed) ...[
+                      OutlinedButton(
+                        onPressed: saving
+                            ? null
+                            : () {
+                                setState(() => loading = true);
+                                load();
+                              },
+                        child: const Text('Retry'),
+                      ),
+                      if (store != null)
+                        TextButton(
+                          onPressed: saving ? null : clear,
+                          child: const Text('Clear unreadable profile'),
+                        ),
+                    ] else ...[
+                      field(name, 'Full name', 80),
+                      field(nickname, 'Nickname', 40),
+                      const Text('Gender'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          for (final g in BloomProfile.genders)
+                            ChoiceChip(
+                              label: Text(g.isEmpty ? 'Not set' : g),
+                              selected: gender == g,
+                              onSelected: saving
+                                  ? null
+                                  : (_) => setState(() => gender = g),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: saving ? null : pickDate,
+                              icon: const Icon(Icons.calendar_today_outlined),
+                              label: Text(
+                                birthDate.isEmpty ? 'Date of birth' : birthDate,
+                              ),
                             ),
                           ),
-                        ),
-                        if (birthDate.isNotEmpty)
-                          IconButton(
-                            tooltip: 'Clear date of birth',
-                            onPressed: saving
-                                ? null
-                                : () => setState(() => birthDate = ''),
-                            icon: const Icon(Icons.close),
+                          if (birthDate.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Clear date of birth',
+                              onPressed: saving
+                                  ? null
+                                  : () => setState(() => birthDate = ''),
+                              icon: const Icon(Icons.close),
+                            ),
+                        ],
+                      ),
+                      if (age != null) Text('Age: $age years'),
+                      const SizedBox(height: 18),
+                      field(occupation, 'Occupation / education', 80),
+                      field(interests, 'Interests and goals', 300, lines: 3),
+                      if (gender == 'Female')
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            'Interested in period tracking? You can open Selene below.',
                           ),
-                      ],
-                    ),
-                    if (age != null) Text('Age: $age years'),
-                    const SizedBox(height: 18),
-                    field(occupation, 'Occupation / education', 80),
-                    field(interests, 'Interests and goals', 300, lines: 3),
-                    if (gender == 'Female')
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          'Interested in period tracking? You can open Selene below.',
                         ),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Show Selene in my profile'),
+                        subtitle: const Text(
+                          'Selene requires separate opt-in. This preference alone does not record health data.',
+                        ),
+                        value: cycleInterest,
+                        onChanged: saving
+                            ? null
+                            : (v) => setState(() => cycleInterest = v),
                       ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Show Selene in my profile'),
-                      subtitle: const Text(
-                        'Selene requires separate opt-in. This preference alone does not record health data.',
+                      if (gender == 'Female' || cycleInterest)
+                        const LunaShortcut(),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: saving ? null : save,
+                        child: Text(saving ? 'Saving…' : 'Save profile'),
                       ),
-                      value: cycleInterest,
-                      onChanged: saving
-                          ? null
-                          : (v) => setState(() => cycleInterest = v),
-                    ),
-                    if (gender == 'Female' || cycleInterest)
-                      const LunaShortcut(),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: saving ? null : save,
-                      child: Text(saving ? 'Saving…' : 'Save profile'),
-                    ),
-                    TextButton(
-                      onPressed: saving ? null : clear,
-                      child: const Text('Clear personal profile'),
-                    ),
-                    const Text(
-                      'Profile details are stored in app-private storage, not separately encrypted. They are not included in finance exports, Relay or recovery archives. The existing device lock remains available.',
-                    ),
+                      TextButton(
+                        onPressed: saving ? null : clear,
+                        child: const Text('Clear personal profile'),
+                      ),
+                      const Text(
+                        'Profile details are stored in app-private storage, not separately encrypted. They are not included in finance exports, Relay or recovery archives. The existing device lock remains available.',
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'voice_draft.dart';
+import 'harmony_ui.dart';
 
 class VoiceStatus {
   const VoiceStatus({
@@ -351,15 +352,28 @@ class _VoicePageState extends State<VoicePage> with WidgetsBindingObserver {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Card(
+                HarmonySurface(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          'Offline dictation',
-                          style: theme.textTheme.titleLarge,
+                        Row(
+                          children: [
+                            HarmonyIcon(
+                              icon: _recording ? Icons.mic : Icons.mic_outlined,
+                              role: 'expense',
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Offline dictation',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 8),
                         const Text(
@@ -407,6 +421,7 @@ class _VoicePageState extends State<VoicePage> with WidgetsBindingObserver {
                           onPressed: _idle && _status.available ? _clear : null,
                           child: const Text('Remove downloaded models'),
                         ),
+                        const Divider(height: 24),
                         if (_operation != null) ...[
                           const LinearProgressIndicator(),
                           const SizedBox(height: 8),
@@ -443,8 +458,16 @@ class _VoicePageState extends State<VoicePage> with WidgetsBindingObserver {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Semantics(liveRegion: true, child: Text(_message!)),
                   ),
-                const SizedBox(height: 12),
-                Text('Editable transcript', style: theme.textTheme.titleLarge),
+                const SizedBox(height: HarmonyLayout.sectionGap),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Editable transcript',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
                 if (_language != null) Text('Recognised language: $_language'),
                 const SizedBox(height: 8),
                 TextField(

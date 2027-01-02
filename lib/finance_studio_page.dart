@@ -14,6 +14,7 @@ import 'finance_studio_model.dart';
 import 'lumen_finance_summary.dart';
 import 'ledger_data.dart';
 import 'ledger_export.dart';
+import 'harmony_ui.dart';
 
 const studioIcons = <String, IconData>{
   'Meal': Icons.restaurant_outlined,
@@ -391,13 +392,17 @@ class _FinanceStudioPageState extends State<FinanceStudioPage> {
             padding: EdgeInsets.all(12),
             child: Text('No matching transactions.'),
           ),
-        for (final e in rows.take(25))
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(categoryIcon(e.category)),
-            title: Text(e.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text('${e.date} · ${e.category}'),
-            trailing: Text(money(e.income ? e.paise : -e.paise)),
+        if (rows.isNotEmpty)
+          HarmonySection(
+            rows: [
+              for (final e in rows.take(25))
+                HarmonyValueRow(
+                  icon: categoryIcon(e.category),
+                  title: e.title,
+                  subtitle: '${e.date} · ${e.category}',
+                  value: money(e.income ? e.paise : -e.paise),
+                ),
+            ],
           ),
         if (rows.length > 25)
           Text(
@@ -432,19 +437,23 @@ class _FinanceStudioPageState extends State<FinanceStudioPage> {
           ),
         ),
         const SizedBox(height: 10),
-        for (final a in store.accounts)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.account_balance_wallet_outlined),
-              title: Text(a.name),
-              subtitle: Text(a.kind),
-              trailing: Text(money(balances[a.id]!)),
-              onTap: () => setState(() {
-                account = a.id;
-                tab = 0;
-              }),
-            ),
+        if (store.accounts.isNotEmpty)
+          HarmonySection(
+            rows: [
+              for (final a in store.accounts)
+                HarmonyValueRow(
+                  icon: Icons.account_balance_wallet_outlined,
+                  title: a.name,
+                  subtitle: a.kind,
+                  value: money(balances[a.id]!),
+                  onTap: () => setState(() {
+                    account = a.id;
+                    tab = 0;
+                  }),
+                ),
+            ],
           ),
+        const SizedBox(height: 8),
         const Text(
           'Includes opening balances, recorded entries and transfers.',
         ),
@@ -547,46 +556,48 @@ class _FinanceStudioPageState extends State<FinanceStudioPage> {
       ],
     ),
     body: SafeArea(
-      child: AnimatedBuilder(
-        animation: store,
-        builder: (context, _) => Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final e in [
-                    'Statements',
-                    'Accounts',
-                    'Categories',
-                    'Intelligence',
-                  ].asMap().entries)
-                    ChoiceChip(
-                      label: Text(e.value),
-                      selected: tab == e.key,
-                      onSelected: busy
-                          ? null
-                          : (_) => setState(() => tab = e.key),
-                    ),
-                ],
+      child: HarmonyContent(
+        child: AnimatedBuilder(
+          animation: store,
+          builder: (context, _) => Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final e in [
+                      'Statements',
+                      'Accounts',
+                      'Categories',
+                      'Intelligence',
+                    ].asMap().entries)
+                      ChoiceChip(
+                        label: Text(e.value),
+                        selected: tab == e.key,
+                        onSelected: busy
+                            ? null
+                            : (_) => setState(() => tab = e.key),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            if (busy) const LinearProgressIndicator(minHeight: 2),
-            Expanded(
-              child: ListView(
-                key: PageStorageKey<int>(tab),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (tab == 0) statements(),
-                  if (tab == 1) accounts(),
-                  if (tab == 2) categoriesPage(),
-                  if (tab == 3) MeridianPanel(store: store, hidden: hidden),
-                ],
+              if (busy) const LinearProgressIndicator(minHeight: 2),
+              Expanded(
+                child: ListView(
+                  key: PageStorageKey<int>(tab),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (tab == 0) statements(),
+                    if (tab == 1) accounts(),
+                    if (tab == 2) categoriesPage(),
+                    if (tab == 3) MeridianPanel(store: store, hidden: hidden),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

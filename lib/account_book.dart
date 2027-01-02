@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'harmony_ui.dart';
+
 import 'app_security.dart';
 import 'ledger_data.dart' show dateKey, parseNonnegative;
 import 'ledger_export.dart';
@@ -435,186 +437,193 @@ class _AccountBookState extends State<AccountBook> with WidgetsBindingObserver {
     body: SafeArea(
       child: obscured
           ? const Center(child: Icon(Icons.lock_outline, size: 48))
-          : ListView(
-              padding: const EdgeInsets.all(18),
-              children: [
-                if (busy) const LinearProgressIndicator(),
-                if (message.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(message),
-                  ),
-                if (rows == null) ...[
-                  const Icon(Icons.fingerprint, size: 54),
-                  Text(
-                    archiveAction == _ArchiveAction.verify
-                        ? 'Verify encrypted account backup'
-                        : archiveAction == _ArchiveAction.restore
-                        ? 'Restore private accounts'
-                        : 'Private account book',
-                    style: Theme.of(context).textTheme.headlineSmall,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Device biometrics and a separate passphrase are compulsory. Android may use another enrolled biometric. Keep a verified backup and never store PINs or card credentials.',
-                  ),
-                  TextField(
-                    controller: password,
-                    obscureText: true,
-                    autocorrect: false,
-                    enableSuggestions: false,
-                    decoration: const InputDecoration(
-                      labelText: 'Passphrase · 12+ characters',
+          : HarmonyContent(
+              child: ListView(
+                padding: const EdgeInsets.all(18),
+                children: [
+                  if (busy) const LinearProgressIndicator(),
+                  if (message.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(message),
                     ),
-                  ),
-                  if (exists == false && pending == null)
+                  if (rows == null) ...[
+                    const Icon(Icons.fingerprint, size: 54),
+                    Text(
+                      archiveAction == _ArchiveAction.verify
+                          ? 'Verify encrypted account backup'
+                          : archiveAction == _ArchiveAction.restore
+                          ? 'Restore private accounts'
+                          : 'Private account book',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Device biometrics and a separate passphrase are compulsory. Android may use another enrolled biometric. Keep a verified backup and never store PINs or card credentials.',
+                    ),
                     TextField(
-                      controller: repeat,
+                      controller: password,
                       obscureText: true,
                       autocorrect: false,
                       enableSuggestions: false,
                       decoration: const InputDecoration(
-                        labelText: 'Repeat passphrase',
+                        labelText: 'Passphrase · 12+ characters',
                       ),
                     ),
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: busy || (exists == null && pending == null)
-                        ? null
-                        : () => guard(unlock),
-                    icon: const Icon(Icons.fingerprint),
-                    label: Text(
-                      pending == null ? 'Authenticate' : 'Authenticate backup',
-                    ),
-                  ),
-                  if (pending != null)
-                    TextButton(
-                      onPressed: busy
-                          ? null
-                          : () {
-                              lock();
-                              inspect();
-                            },
-                      child: const Text('Cancel backup'),
-                    ),
-                  if (pending == null) ...[
-                    OutlinedButton.icon(
-                      onPressed: busy
-                          ? null
-                          : () => guard(
-                              (_) => selectArchive(_ArchiveAction.verify),
-                            ),
-                      icon: const Icon(Icons.verified_outlined),
-                      label: const Text('Verify account backup'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: busy
-                          ? null
-                          : () => guard(
-                              (_) => selectArchive(_ArchiveAction.restore),
-                            ),
-                      icon: const Icon(Icons.restore),
-                      label: const Text('Restore account backup'),
-                    ),
-                  ],
-                ] else if (editing == null) ...[
-                  Text(
-                    '${rows!.length} of ${PrivateAccount.limit} accounts',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const Text(
-                    'Manual snapshots. These amounts are separate from the LifeLedger ledger.',
-                  ),
-                  for (final (index, row) in rows!.indexed)
-                    accountTile(index, row),
-                  if (rows!.length < PrivateAccount.limit)
+                    if (exists == false && pending == null)
+                      TextField(
+                        controller: repeat,
+                        obscureText: true,
+                        autocorrect: false,
+                        enableSuggestions: false,
+                        decoration: const InputDecoration(
+                          labelText: 'Repeat passphrase',
+                        ),
+                      ),
+                    const SizedBox(height: 12),
                     FilledButton.icon(
-                      onPressed: busy ? null : () => edit(rows!.length),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add account'),
+                      onPressed: busy || (exists == null && pending == null)
+                          ? null
+                          : () => guard(unlock),
+                      icon: const Icon(Icons.fingerprint),
+                      label: Text(
+                        pending == null
+                            ? 'Authenticate'
+                            : 'Authenticate backup',
+                      ),
                     ),
-                  OutlinedButton.icon(
-                    onPressed: busy ? null : () => guard(export),
-                    icon: const Icon(Icons.file_download_outlined),
-                    label: const Text('Export encrypted account backup'),
-                  ),
-                  const Text(
-                    'Keep this separate backup and passphrase. Complete ledger backups do not contain these account records.',
-                  ),
-                ] else
-                  Form(
-                    key: form,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          editing == rows!.length
-                              ? 'Add account'
-                              : 'Edit account',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        DropdownButtonFormField<String>(
-                          initialValue:
-                              draft['Type'] as String? ??
-                              PrivateAccount.types.first,
-                          decoration: const InputDecoration(
-                            labelText: 'Account type',
+                    if (pending != null)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () {
+                                lock();
+                                inspect();
+                              },
+                        child: const Text('Cancel backup'),
+                      ),
+                    if (pending == null) ...[
+                      OutlinedButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => guard(
+                                (_) => selectArchive(_ArchiveAction.verify),
+                              ),
+                        icon: const Icon(Icons.verified_outlined),
+                        label: const Text('Verify account backup'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: busy
+                            ? null
+                            : () => guard(
+                                (_) => selectArchive(_ArchiveAction.restore),
+                              ),
+                        icon: const Icon(Icons.restore),
+                        label: const Text('Restore account backup'),
+                      ),
+                    ],
+                  ] else if (editing == null) ...[
+                    Text(
+                      '${rows!.length} of ${PrivateAccount.limit} accounts',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const Text(
+                      'Manual snapshots. These amounts are separate from the LifeLedger ledger.',
+                    ),
+                    for (final (index, row) in rows!.indexed)
+                      accountTile(index, row),
+                    if (rows!.length < PrivateAccount.limit)
+                      FilledButton.icon(
+                        onPressed: busy ? null : () => edit(rows!.length),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add account'),
+                      ),
+                    OutlinedButton.icon(
+                      onPressed: busy ? null : () => guard(export),
+                      icon: const Icon(Icons.file_download_outlined),
+                      label: const Text('Export encrypted account backup'),
+                    ),
+                    const Text(
+                      'Keep this separate backup and passphrase. Complete ledger backups do not contain these account records.',
+                    ),
+                  ] else
+                    Form(
+                      key: form,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            editing == rows!.length
+                                ? 'Add account'
+                                : 'Edit account',
+                            style: Theme.of(context).textTheme.titleLarge,
                           ),
-                          items: [
-                            for (final type in PrivateAccount.types)
-                              DropdownMenuItem(value: type, child: Text(type)),
-                          ],
-                          onChanged: busy ? null : (_) {},
-                          onSaved: (v) => draft['Type'] = v!,
-                        ),
-                        for (final label in [
-                          'Bank',
-                          'Balance',
-                          'Dr',
-                          'Cr',
-                          'Notes',
-                        ])
-                          textField(label),
-                        ListTile(
-                          leading: const Icon(Icons.event),
-                          title: const Text('Due date (optional)'),
-                          subtitle: Text(
-                            (draft['Due'] as String? ?? '').isEmpty
-                                ? 'None'
-                                : draft['Due'] as String,
+                          DropdownButtonFormField<String>(
+                            initialValue:
+                                draft['Type'] as String? ??
+                                PrivateAccount.types.first,
+                            decoration: const InputDecoration(
+                              labelText: 'Account type',
+                            ),
+                            items: [
+                              for (final type in PrivateAccount.types)
+                                DropdownMenuItem(
+                                  value: type,
+                                  child: Text(type),
+                                ),
+                            ],
+                            onChanged: busy ? null : (_) {},
+                            onSaved: (v) => draft['Type'] = v!,
                           ),
-                          onTap: busy ? null : chooseDue,
-                          trailing: IconButton(
-                            tooltip: 'Clear due date',
+                          for (final label in [
+                            'Bank',
+                            'Balance',
+                            'Dr',
+                            'Cr',
+                            'Notes',
+                          ])
+                            textField(label),
+                          ListTile(
+                            leading: const Icon(Icons.event),
+                            title: const Text('Due date (optional)'),
+                            subtitle: Text(
+                              (draft['Due'] as String? ?? '').isEmpty
+                                  ? 'None'
+                                  : draft['Due'] as String,
+                            ),
+                            onTap: busy ? null : chooseDue,
+                            trailing: IconButton(
+                              tooltip: 'Clear due date',
+                              onPressed: busy
+                                  ? null
+                                  : () => setState(() => draft['Due'] = ''),
+                              icon: const Icon(Icons.clear),
+                            ),
+                          ),
+                          FilledButton(
                             onPressed: busy
                                 ? null
-                                : () => setState(() => draft['Due'] = ''),
-                            icon: const Icon(Icons.clear),
+                                : () => guard((token) async {
+                                    draft.putIfAbsent('Due', () => '');
+                                    await save(token);
+                                  }),
+                            child: const Text('Save account'),
                           ),
-                        ),
-                        FilledButton(
-                          onPressed: busy
-                              ? null
-                              : () => guard((token) async {
-                                  draft.putIfAbsent('Due', () => '');
-                                  await save(token);
-                                }),
-                          child: const Text('Save account'),
-                        ),
-                        TextButton(
-                          onPressed: busy
-                              ? null
-                              : () => setState(() {
-                                  draft.clear();
-                                  editing = null;
-                                }),
-                          child: const Text('Cancel'),
-                        ),
-                      ],
+                          TextButton(
+                            onPressed: busy
+                                ? null
+                                : () => setState(() {
+                                    draft.clear();
+                                    editing = null;
+                                  }),
+                            child: const Text('Cancel'),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
     ),
   );
