@@ -7,7 +7,7 @@
     "area": "Installation",
     "independent": true,
     "steps": "Install a fresh candidate on a spare physical Android device or separate test profile; open without login.",
-    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.36.0."
+    "expected": "First launch completes; no crash or unexpected permissions; About shows 2.37.0."
   },
   {
     "id": "AND-02",
@@ -397,7 +397,7 @@
     "area": "Version",
     "independent": true,
     "steps": "Open About and scan top-level screens for version labels.",
-    "expected": "Version shown in About as v2.36.0 format with release note; no inconsistent versions elsewhere."
+    "expected": "Version shown in About as v2.37.0 format with release note; no inconsistent versions elsewhere."
   },
   {
     "id": "AND-41",
@@ -637,5 +637,65 @@
     "independent": false,
     "steps": "Open existing vehicle, fuel and maintenance records in both modes with larger text and high contrast enabled.",
     "expected": "Readable solid panels in high contrast; no clipping, no record changes on cancel; existing forms remain usable."
+  },
+  {
+    "id": "VOICE-37-01",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Voice permission and cancellation",
+    "independent": true,
+    "steps": "Open Voice Intelligence with microphone denied. Download models, deny permission, grant it on retry, start a recording, use Back/background, then reopen.",
+    "expected": "No microphone prompt until Record; denial is safe. Capture stops on leaving, discarded results cannot appear or create a record."
+  },
+  {
+    "id": "VOICE-37-02",
+    "platforms": [
+      "Android"
+    ],
+    "area": "English offline dictation",
+    "independent": true,
+    "steps": "Download English models over Wi-Fi, enable airplane mode, dictate fictional bus expense and salary, stop and edit transcript.",
+    "expected": "Actual local English transcript appears without network; no entry added until existing editor is confirmed and saved."
+  },
+  {
+    "id": "VOICE-37-03",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Tamil offline dictation",
+    "independent": true,
+    "steps": "Download Tamil, enable airplane mode, dictate fictional Tamil transport and income phrases; review Tamil script.",
+    "expected": "Tamil text and correctable drafts; no automatic posting. Record actual recognition errors with fictional utterances only."
+  },
+  {
+    "id": "VOICE-37-04",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Automatic language selection",
+    "independent": true,
+    "steps": "Download Auto models; separately speak English, Tamil, silence and Tanglish in airplane mode.",
+    "expected": "Language is selected once per clip or uncertainty rejected. Mixed-language output is not guaranteed; no guessed ledger save."
+  },
+  {
+    "id": "VOICE-37-05",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Model integrity and removal",
+    "independent": false,
+    "steps": "Interrupt a first model download, retry; remove all packs, restart; check local storage and existing records.",
+    "expected": "No partial model is accepted; removal disables capture until model download; existing ledger and transport records stay intact."
+  },
+  {
+    "id": "VOICE-37-06",
+    "platforms": [
+      "Android"
+    ],
+    "area": "Performance and migration",
+    "independent": true,
+    "steps": "Upgrade a fictional-data production-signed test install; perform 30-second clips in light and dark modes with large text. Measure download size, latency, storage and observed stability on both physical devices.",
+    "expected": "Records and signing identity retained; no crash/ANR or audio file created by the voice feature; note actual timings and limitations."
   }
 ]

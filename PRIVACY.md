@@ -14,6 +14,10 @@ Google Drive connection is optional. When enabled, Google sign-in and the Drive 
 
 The reviewed code includes local OCR and local statistical/ML components. No remote LLM is required for core functionality. A full network and dependency audit has not been completed, so this document does not promise that every dependency is free of network activity.
 
+## Voice Intelligence (2.37.0 development)
+
+The microphone is requested only when Record is tapped. The feature records a bounded 30-second foreground clip in memory and performs local transcription using optional downloaded models. It makes HTTPS requests to Hugging Face for model files only after consent; the model installer receives no audio or transcript. Model files are kept in app-private no-backup storage and can be removed. Temporary unpacked models contain no personal audio. Cancelling discards the draft, and leaving the foreground stops capture and clears pending voice results. Memory is not a guarantee of forensic erasure. Copying a transcript to the system clipboard is optional and explicitly confirmed. An accepted ledger entry is stored under the ordinary ledger's existing protection. Native-device and network verification remain required.
+
 ## Export, restore and deletion
 
 Excel, CSV, PDF and manually exported readable documents can contain sensitive information. Store them carefully. A backup encrypted with a forgotten passphrase may be unrecoverable. Backup categories and recovery options are described in [the backup guide](docs/BACKUP_RESTORE.md).
@@ -24,7 +28,8 @@ Use the owning module to delete records, and empty recoverable trash where relev
 
 | Permission declared in the 2.27.0 main manifest | Purpose |
 | --- | --- |
-| Internet | Optional Google authentication and Drive archive transfer |
+| Internet | Optional Google authentication and Drive archive transfer; optional voice model downloads in 2.37.0 |
+| Record audio (2.37.0) | User-initiated foreground dictation |
 | Biometric | Optional device authentication |
 | Post notifications | User-enabled reminders |
 | Receive boot completed | Rescheduling supported reminders after reboot |

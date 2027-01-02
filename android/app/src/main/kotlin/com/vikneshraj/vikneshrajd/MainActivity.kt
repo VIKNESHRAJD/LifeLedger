@@ -10,6 +10,24 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
     private val vaultCode = 4213
+    private var voiceBridge: VoiceBridge? = null
+
+    override fun onPause() {
+        voiceBridge?.cancel()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        voiceBridge?.close()
+        voiceBridge = null
+        super.onDestroy()
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        voiceBridge?.close()
+        voiceBridge = null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         super.onCreate(savedInstanceState)
@@ -20,6 +38,8 @@ class MainActivity : FlutterFragmentActivity() {
     private val openCode = 4212
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        voiceBridge?.close()
+        voiceBridge = VoiceBridge(this, flutterEngine.dartExecutor.binaryMessenger)
         MeridianPdf.register(flutterEngine.dartExecutor.binaryMessenger)
         SeleneBridge.register(this, flutterEngine.dartExecutor.binaryMessenger)
         AetherVault.register(flutterEngine.dartExecutor.binaryMessenger)

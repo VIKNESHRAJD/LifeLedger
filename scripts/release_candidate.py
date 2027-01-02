@@ -13,6 +13,7 @@ import tempfile
 from xml.etree.ElementTree import ParseError
 
 import check_release
+from check_voice_apk import verify_voice_apk
 import uat
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +38,7 @@ def verify_apk(apk, expected, apksigner='apksigner', apkanalyzer='apkanalyzer'):
     for field, value in [('version-name', VERSION), ('version-code', BUILD)]:
         if run_text(apkanalyzer, 'manifest', field, str(apk)) != value:
             raise ValueError(f'Unexpected APK {field}; expected {value}.')
+    verify_voice_apk(apk)
     if before != uat.sha256(apk):
         raise ValueError('APK changed during verification.')
     return {'version': VERSION, 'build': int(BUILD), 'package': check_release.PACKAGE,
@@ -59,6 +61,8 @@ def build(args):
         raise ValueError('Configure the Web OAuth client ID first (public identifier, not secret).')
     if not sys.stdin.isatty():
         raise ValueError('Use an interactive terminal to enter signing passwords.')
+    # Fail before collecting private signing credentials if the native build fails.
+    subprocess.run([sys.executable, str(ROOT / 'scripts/build_tinyasr.py')], cwd=ROOT, check=True)
     store = getpass.getpass('Keystore password: ')
     secret = getpass.getpass('Key password: ')
     if not store or not secret:

@@ -4,6 +4,12 @@ This is the version index for LifeLedger. The original per-version notes remain 
 
 ## Development releases
 
+### 2.37.0 — Build 54
+
+- Voice Intelligence: optional, checksum-verified Telegram TinyASR English and Tamil models and local language selection on ARM64 Android.
+- Foreground microphone capture, stop-to-transcribe, editable transcript and explicit ledger review. No automatic posting or cloud recognition.
+- No changes to existing record schemas, transport appearance or signing configuration. Native build and physical recognition require verification.
+
 ### 2.36.0 — Build 53
 
 - Transportation-specific appearance inspired by Selene's local glass surfaces, with sky-blue light mode, starry deep-blue dark mode and a Follow LifeLedger option.

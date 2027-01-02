@@ -9,7 +9,7 @@ A = '{http://schemas.android.com/apk/res/android}'
 PACKAGE = 'com.vikneshraj.vikneshrajd'
 ALLOWED = {'android.permission.' + name for name in (
     'INTERNET', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED',
-    'USE_BIOMETRIC', 'USE_FINGERPRINT', 'ACCESS_NETWORK_STATE', 'WAKE_LOCK'
+    'USE_BIOMETRIC', 'USE_FINGERPRINT', 'ACCESS_NETWORK_STATE', 'WAKE_LOCK', 'RECORD_AUDIO'
 )} | {PACKAGE + '.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'}
 
 def fingerprint(value):

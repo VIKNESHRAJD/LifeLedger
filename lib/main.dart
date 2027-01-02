@@ -1,4 +1,6 @@
 import 'subscriptions_page.dart';
+import 'voice_draft.dart';
+import 'voice_page.dart';
 import 'account_book.dart';
 import 'travel_plans.dart';
 import 'prism_style.dart';

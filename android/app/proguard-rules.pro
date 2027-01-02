@@ -29,3 +29,6 @@
 # LifeLedger V2.5.0 OCR
 -keep class com.googlecode.tesseract.android.** { *; }
 -keep class com.googlecode.leptonica.android.** { *; }
+
+# JNI entry points must remain stable under R8.
+-keep class com.vikneshraj.vikneshrajd.VoiceNative { *; }

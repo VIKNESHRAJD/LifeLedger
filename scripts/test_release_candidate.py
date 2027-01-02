@@ -16,7 +16,7 @@ class ReleaseCandidateTests(unittest.TestCase):
     def test_verify_synthetic_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
             apk=Path(tmp)/'test.apk'; apk.write_bytes(b'synthetic, not APK')
-            with patch.object(rc,'run_text',side_effect=[SIG,XML,rc.VERSION,rc.BUILD]):
+            with patch.object(rc,'run_text',side_effect=[SIG,XML,rc.VERSION,rc.BUILD]), patch.object(rc, 'verify_voice_apk'):
                 result=rc.verify_apk(apk,CERT)
             self.assertEqual(result['apk_sha256'],uat.sha256(apk))
 

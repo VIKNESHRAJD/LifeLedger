@@ -2,11 +2,13 @@ part of 'main.dart';
 
 class EntryEditor extends StatefulWidget {
   final Entry? existing;
+  final VoiceDraft? voiceDraft;
   final List<MoneyAccount> accounts;
   final List<String> custom;
   const EntryEditor({
     super.key,
     this.existing,
+    this.voiceDraft,
     this.accounts = const [legacyAccount],
     this.custom = const [],
   });
@@ -16,6 +18,7 @@ class EntryEditor extends StatefulWidget {
 
 class _EntryEditorState extends State<EntryEditor> {
   String typedCategory = '';
+  bool voiceReviewed = false;
   bool get other =>
       const ['other', 'others'].contains(category.trim().toLowerCase());
   String get selectedName {
@@ -44,13 +47,16 @@ class _EntryEditorState extends State<EntryEditor> {
   void initState() {
     super.initState();
     final e = widget.existing;
-    title = TextEditingController(text: e?.title ?? '');
+    final voice = widget.voiceDraft;
+    title = TextEditingController(text: e?.title ?? voice?.title ?? '');
     amount = TextEditingController(
-      text: e == null ? '' : (e.paise / 100).toStringAsFixed(2),
+      text: e == null
+          ? voice?.amount ?? ''
+          : (e.paise / 100).toStringAsFixed(2),
     );
-    income = e?.income ?? false;
+    income = e?.income ?? voice?.income ?? false;
     accountId = e?.accountId ?? defaultAccount;
-    category = e?.category ?? categories.first;
+    category = e?.category ?? voice?.category ?? categories.first;
     date = e == null ? DateTime.now() : DateTime.parse(e.date);
   }
 
@@ -78,6 +84,9 @@ class _EntryEditorState extends State<EntryEditor> {
       child: SingleChildScrollView(
         child: Form(
           key: form,
+          onChanged: () {
+            if (voiceReviewed) setState(() => voiceReviewed = false);
+          },
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,6 +101,12 @@ class _EntryEditorState extends State<EntryEditor> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
+              if (widget.voiceDraft != null) ...[
+                const Text(
+                  'Voice draft only. Review direction, amount, description, category, account and date before saving.',
+                ),
+                const SizedBox(height: 12),
+              ],
               const SizedBox(height: 16),
               SegmentedButton<bool>(
                 segments: [
@@ -107,6 +122,7 @@ class _EntryEditorState extends State<EntryEditor> {
                 selected: {income},
                 onSelectionChanged: (v) => setState(() {
                   income = v.first;
+                  voiceReviewed = false;
                   category = (income ? incomeCategories : categories).first;
                 }),
               ),
@@ -200,30 +216,45 @@ class _EntryEditorState extends State<EntryEditor> {
                     lastDate: DateTime(2100, 12, 31),
                   );
                   if (selected != null && mounted) {
-                    setState(() => date = selected);
+                    setState(() {
+                      date = selected;
+                      voiceReviewed = false;
+                    });
                   }
                 },
                 icon: const Icon(Icons.calendar_today_outlined),
                 label: Text(DateFormat('dd MMM yyyy').format(date)),
               ),
               const SizedBox(height: 16),
+              if (widget.voiceDraft != null)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: voiceReviewed,
+                  title: const Text(
+                    'I checked the amount, direction, account and date.',
+                  ),
+                  onChanged: (value) =>
+                      setState(() => voiceReviewed = value ?? false),
+                ),
               FilledButton(
-                onPressed: () {
-                  if (form.currentState!.validate()) {
-                    Navigator.pop(
-                      context,
-                      Entry(
-                        id: widget.existing?.id,
-                        title: title.text.trim(),
-                        category: selectedName,
-                        date: dateKey(date),
-                        paise: parsePaise(amount.text)!,
-                        income: income,
-                        accountId: accountId,
-                      ),
-                    );
-                  }
-                },
+                onPressed: widget.voiceDraft != null && !voiceReviewed
+                    ? null
+                    : () {
+                        if (form.currentState!.validate()) {
+                          Navigator.pop(
+                            context,
+                            Entry(
+                              id: widget.existing?.id,
+                              title: title.text.trim(),
+                              category: selectedName,
+                              date: dateKey(date),
+                              paise: parsePaise(amount.text)!,
+                              income: income,
+                              accountId: accountId,
+                            ),
+                          );
+                        }
+                      },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   child: Text(tr(context, 'Save on device')),

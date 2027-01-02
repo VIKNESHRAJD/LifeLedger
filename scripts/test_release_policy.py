@@ -6,6 +6,8 @@ XML=f'<manifest xmlns:android="http://schemas.android.com/apk/res/android" packa
 
 class Policy(unittest.TestCase):
     def test_baseline(self): check(XML,CERT,PIN)
+    def test_foreground_microphone_permission(self):
+        check(XML.replace('<application', '<uses-permission android:name="android.permission.RECORD_AUDIO"/><application'), CERT, PIN)
     def test_google_revocation_service(self):
         name = 'com.google.android.gms.auth.api.signin.RevocationBoundService'
         permission = 'com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION'

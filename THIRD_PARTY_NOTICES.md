@@ -14,8 +14,13 @@ This is an inventory for license review, not a complete legal notice or certific
 | image_picker, google_mlkit_text_recognition | Image selection and OCR |
 | Native Android OCR dependencies | Tamil/English recognition support |
 | Caveat font | Optional Scholar handwriting style |
+| Telegram TinyASR / dkaraush | Native offline voice engine, Apache-2.0 |
+| TelegramMessenger/TinyASR model packs | Optional English/Tamil, language-identification and VAD downloads; model-card terms require release review |
+| Silero VAD | Voice activity detection; MIT license |
 
 The verified source contains the [Caveat SIL Open Font License](assets/scholar_fonts/OFL.txt). Keep that file with the font. Android OCR assets and trained-data packages require their own license review. Google services and client configuration remain subject to their applicable terms.
+
+The native Android assets retain [TinyASR Apache-2.0](android/app/src/main/assets/tinyasr-license.txt) and [Silero MIT](android/app/src/main/assets/silero-vad-license.txt). Pinned sources and model checksums are documented in [Voice Intelligence](docs/VOICE-INTELLIGENCE.md).
 
 Before publishing an official release, use pubspec.lock and the Gradle dependency graph to enumerate exact versions, transitive dependencies and bundled native artifacts. Review fonts, trained data, icons and branding independently. Include required license texts and attributions in the distribution.
 

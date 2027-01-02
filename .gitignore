@@ -91,3 +91,7 @@ android/local.properties
 /dependency-outdated.json
 
 /android/build/
+
+# Locally rebuilt TinyASR native output
+/android/app/src/main/jniLibs/arm64-v8a/liblifeledger_voice.so
+/android/app/src/main/jniLibs/arm64-v8a/liblifeledger_voice.tmp

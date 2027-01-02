@@ -1,4 +1,4 @@
-# LifeLedger 2.36.0 — release notes draft
+# LifeLedger 2.37.0 — release notes draft
 
 LifeLedger is a local-first Flutter application for personal finance, planning,
 notes, academic organisation and optional wellness tracking. CORTEX adds
@@ -15,7 +15,14 @@ recovery and privacy improvements, and release validation.
   archive/exchange tools including Aegis and Continuum.
 - Light and dark themes, customizable palettes and glass-style surfaces.
 
-## Changes in 2.36.0
+## Changes in 2.37.0
+
+- Voice Intelligence: English and Tamil dictation with optional local model downloads, foreground-only recording and editable results.
+- Auto uses one recognised language per recording. Spoken numbers and code-switching require manual review.
+- Ledger suggestions are never saved automatically. No new financial or personal-data storage schema.
+- The native engine is supported on ARM64 Android only in this phase. See [voice documentation](VOICE-INTELLIGENCE.md); actual recognition, performance and release acceptance are unverified until device testing.
+
+## Retained from 2.36.0
 
 - Independent Transportation appearance menu: Follow LifeLedger, Sky Blue Glass and Starry Night Blue.
 - Blue glass-style dashboard and matching forms with static stars in dark mode, solid high-contrast fallback and local preference persistence.

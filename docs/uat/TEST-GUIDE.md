@@ -66,6 +66,10 @@ For a distributed Windows/Linux companion, add
 candidate. Use the actual bundle, not an unrelated file or native debug build.
 If source or artifact changes, create a new candidate and repeat acceptance.
 
+## Voice Intelligence acceptance
+
+For 2.37.0, use the production preparation command in [Voice Intelligence](../VOICE-INTELLIGENCE.md), not a plain debug-signed release build. Complete VOICE-37-01 through VOICE-37-06 with fictional speech and both physical devices. Measure real latency and accuracy, test airplane mode only after model installation, and confirm that cancelled drafts are not saved. Never treat a successful ZIP structure check as recognition evidence.
+
 ## Record results
 
 List tasks with expected observations:

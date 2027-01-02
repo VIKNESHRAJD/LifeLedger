@@ -52,7 +52,14 @@ class _LedgerShellState extends State<LedgerShell> {
     }
   }
 
-  Future<void> edit([Entry? existing]) async {
+  Future<void> openVoice() async {
+    if (busy) return;
+    final draft = await Navigator.of(context)
+        .push<VoiceDraft>(MaterialPageRoute(builder: (_) => const VoicePage()));
+    if (draft != null && mounted) await edit(null, draft);
+  }
+
+  Future<void> edit([Entry? existing, VoiceDraft? draft]) async {
     if (busy) return;
     final result = await showModalBottomSheet<Entry>(
       context: context,
@@ -60,6 +67,7 @@ class _LedgerShellState extends State<LedgerShell> {
       useSafeArea: true,
       builder: (_) => EntryEditor(
         existing: existing,
+        voiceDraft: draft,
         accounts: widget.store.accounts,
         custom: widget.store.custom,
       ),
@@ -595,6 +603,12 @@ class _LedgerShellState extends State<LedgerShell> {
       onLibrary: () => setState(() => tab = 2),
       onMoney: () => setState(() => tab = 1),
     ),
+    ListTile(
+      leading: const Icon(Icons.mic_outlined),
+      title: const Text('Voice Intelligence'),
+      subtitle: const Text('Dictate and review a ledger entry'),
+      onTap: busy ? null : openVoice,
+    ),
     if (rows.isEmpty) EmptyLedger(onAdd: () => edit()),
     Card(
       child: ListTile(
@@ -746,6 +760,12 @@ class _LedgerShellState extends State<LedgerShell> {
             children: [
               OpenHeading(title),
               const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.mic_outlined),
+                title: const Text('Voice Intelligence'),
+                subtitle: const Text('Dictate and review a ledger entry'),
+                onTap: busy ? null : openVoice,
+              ),
               MonthStrip(
                 month: month,
                 onChange: (delta) => setState(
@@ -834,6 +854,12 @@ class _LedgerShellState extends State<LedgerShell> {
   }
 
   List<Widget> settings() => [
+    ListTile(
+      leading: const Icon(Icons.mic_outlined),
+      title: const Text('Voice Intelligence'),
+      subtitle: const Text('Offline English and Tamil dictation'),
+      onTap: busy ? null : openVoice,
+    ),
     ListTile(
       leading: const Icon(Icons.account_balance_outlined),
       title: const Text('Private account backup'),
